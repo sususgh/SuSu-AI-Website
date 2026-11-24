@@ -1,0 +1,36 @@
+# SuSu AI 70B 初始配置模板（设计占位，不代表模型已训练）
+model:
+  name: susu-ai
+  family: decoder-only-transformer
+  target_parameters: 70_000_000_000
+  tokenizer: TBD
+  context_length: TBD
+  architecture_status: design-template
+
+training:
+  framework: TBD
+  precision: bf16
+  distributed_strategy: TBD
+  optimizer: TBD
+  learning_rate: TBD
+  global_batch_size: TBD
+  max_steps: TBD
+  checkpoint_interval_steps: TBD
+
+data:
+  sources: []
+  preprocessing_pipeline: TBD
+  deduplication: required
+  license_review: required
+  privacy_review: required
+
+evaluation:
+  benchmark_suite: []
+  safety_eval_required: true
+  human_approval_required: true
+
+release:
+  channel: private
+  approval_mode: manual
+  weights_location: external-private-storage
+  checksum: TBD
