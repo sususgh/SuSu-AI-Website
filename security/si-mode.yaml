@@ -1,0 +1,21 @@
+default_mode: standard
+si_mode:
+  name: SI
+  meaning: Super Intelligence research profile
+  default_enabled: false
+  description: Advanced autonomous research planning, source synthesis, experiment design and self-evaluation.
+  capabilities:
+    - multi_step_research_planning
+    - cross_source_evidence_synthesis
+    - draft_experiment_design
+    - propose_code_and_evaluation
+    - self_critique_and_uncertainty_reporting
+  never_overrides:
+    - prompt_injection_defense
+    - secret_isolation
+    - access_control
+    - network_egress_policy
+    - sandboxing
+    - audit_logging
+    - human_approval_for_high_impact_actions
+  restart_behavior: reset_to_standard
