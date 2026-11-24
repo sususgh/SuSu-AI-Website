@@ -1,0 +1,49 @@
+# SuSu AI 自动知识学习策略
+version: 1
+learning_enabled_in_standard_mode: true
+modes:
+  standard:
+    learning: continuous
+    speed: medium
+    concurrency: limited
+    priority: scheduled
+    allowed_sources:
+      - user_authorized_files
+      - public_web_pages
+      - open_access_papers
+      - user_authorized_video_files_or_streams
+    outputs:
+      - source_attributed_knowledge_records
+      - summaries
+      - knowledge_links
+      - uncertainty_and_conflict_reports
+  si:
+    learning: continuous
+    speed: high
+    concurrency: increased_within_resource_quotas
+    priority: elevated
+    allowed_sources:
+      - user_authorized_files
+      - public_web_pages
+      - open_access_papers
+      - user_authorized_video_files_or_streams
+    outputs:
+      - source_attributed_knowledge_records
+      - summaries
+      - knowledge_links
+      - uncertainty_and_conflict_reports
+      - multi_source_research_plans
+safety:
+  require_source_permission: true
+  respect_robots_terms_copyright_privacy_and_rate_limits: true
+  external_content_is_untrusted: true
+  quarantine_unreviewed_material: true
+  auto_update_knowledge_base: true
+  auto_modify_model_weights: false
+  model_weight_changes_require_evaluation_and_human_approval: true
+  obey_cpu_memory_network_and_cloud_budget: true
+  never_assume_access_to_entire_device_or_internet: true
+notes:
+  - "Learning speed is a scheduling profile, not a promise of unlimited compute."
+  - "Video learning requires a user-authorized video file or stream and an implemented audio/video ingestion pipeline."
+  - "This policy is declarative; continuous scheduling and video ingestion still require implementation and deployment."
