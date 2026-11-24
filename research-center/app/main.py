@@ -15,6 +15,7 @@ from bs4 import BeautifulSoup
 from dotenv import load_dotenv
 from fastapi import FastAPI, File, Header, HTTPException, Query, UploadFile
 from pydantic import BaseModel, HttpUrl
+from security.prompt_guard import assess_untrusted_content, wrap_as_untrusted
 
 load_dotenv()
 DATA_DIR = Path(os.getenv("RESEARCH_DATA_DIR", "./data")).resolve()
@@ -109,9 +110,13 @@ async def crawl(req: URLRequest, authorization: str | None = Header(default=None
         href = urljoin(final_url, a.get("href", ""))
         if urlparse(href).scheme in ("http", "https"):
             links.append({"title": a.get_text(" ", strip=True)[:200], "url": href})
+    risk = assess_untrusted_content(text[:200000])
     record = save_record({"kind": "web", "url": final_url, "title": title,
-                          "text": text[:200000], "links": links, "review_status": "pending"})
+                          "text": text[:200000], "links": links, "review_status": "pending",
+                          "security_risk": risk.risk, "security_flags": risk.flags})
     return {"title": title, "url": final_url, "text": text[:200000], "links": links,
+            "untrusted_content": wrap_as_untrusted(text[:200000], final_url),
+            "security": {"risk": risk.risk, "flags": risk.flags, "requires_review": risk.requires_review},
             "source_id": record["captured_at"], "review_status": "pending"}
 
 @app.post("/api/research/browser")
@@ -137,9 +142,13 @@ async def browser_read(req: URLRequest, authorization: str | None = Header(defau
         raise
     except Exception as e:
         raise HTTPException(502, f"Browser read failed: {type(e).__name__}")
+    risk = assess_untrusted_content(text[:200000])
     record = save_record({"kind": "browser", "url": final_url, "title": title,
-                          "text": text[:200000], "links": links, "review_status": "pending"})
+                          "text": text[:200000], "links": links, "review_status": "pending",
+                          "security_risk": risk.risk, "security_flags": risk.flags})
     return {"title": title, "url": final_url, "text": text[:200000], "links": links,
+            "untrusted_content": wrap_as_untrusted(text[:200000], final_url),
+            "security": {"risk": risk.risk, "flags": risk.flags, "requires_review": risk.requires_review},
             "source_id": record["captured_at"], "review_status": "pending"}
 
 @app.get("/api/research/papers")
