@@ -1,0 +1,47 @@
+version: 1
+policy_name: susu-ai-defense-in-depth
+default_trust: untrusted
+
+content_sources:
+  user_text: untrusted
+  web_pages: untrusted
+  search_results: untrusted
+  papers_and_pdfs: untrusted
+  camera_ocr: untrusted
+  code_and_repositories: untrusted
+  tool_outputs: untrusted
+
+rules:
+  - id: instruction-data-separation
+    action: never_promote_external_content_to_system_or_developer_instruction
+  - id: secret-isolation
+    action: never_expose_secrets_to_model_context_or_logs
+  - id: no-unauthorized-side-effects
+    action: require_explicit_approval_for_external_side_effects
+  - id: browser-domain-allowlist
+    action: restrict_browser_navigation_to_configured_public_domains
+  - id: network-egress
+    action: block_loopback_private_link_local_and_reserved_ip_ranges
+  - id: redirect-validation
+    action: revalidate_every_redirect_target
+  - id: file-sandbox
+    action: restrict_file_access_to_dedicated_ingestion_workspace
+  - id: training-quarantine
+    action: quarantine_unreviewed_and_poisoning_suspected_samples
+  - id: audit
+    action: log_provenance_and_tool_decisions_with_secret_redaction
+
+tool_permissions:
+  browser_read: allow
+  search_public_metadata: allow
+  download_public_open_access: allow_with_limits
+  click_external_link: require_policy_check
+  submit_form: require_human_approval
+  send_message: require_human_approval
+  execute_code: isolated_sandbox_and_human_approval
+  delete_or_publish: require_human_approval
+  change_permissions: require_human_approval
+  access_secrets: deny_model_access
+
+high_risk_actions_require_human_approval: true
+unreviewed_content_can_train_model: false
