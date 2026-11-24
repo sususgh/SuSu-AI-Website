@@ -5,6 +5,7 @@ import json
 import os
 import re
 import socket
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlparse, urljoin
@@ -15,6 +16,13 @@ from bs4 import BeautifulSoup
 from dotenv import load_dotenv
 from fastapi import FastAPI, File, Header, HTTPException, Query, UploadFile
 from pydantic import BaseModel, HttpUrl
+
+# Allow the research service to import the repository-level security package
+# when launched from the research-center directory as documented.
+REPO_ROOT = Path(__file__).resolve().parents[2]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
 from security.prompt_guard import assess_untrusted_content, wrap_as_untrusted
 from security.si_mode import get_mode, set_si_mode, action_requires_confirmation
 
