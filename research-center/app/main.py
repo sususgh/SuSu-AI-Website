@@ -16,6 +16,7 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, File, Header, HTTPException, Query, UploadFile
 from pydantic import BaseModel, HttpUrl
 from security.prompt_guard import assess_untrusted_content, wrap_as_untrusted
+from security.si_mode import get_mode, set_si_mode, action_requires_confirmation
 
 load_dotenv()
 DATA_DIR = Path(os.getenv("RESEARCH_DATA_DIR", "./data")).resolve()
@@ -32,6 +33,9 @@ app = FastAPI(title="SuSu AI Research Center", version="0.1.0",
 class URLRequest(BaseModel):
     url: HttpUrl
     max_links: int = 30
+
+class SIModeRequest(BaseModel):
+    enabled: bool
 
 def authorize(value: str | None):
     # Local development may omit token. Production must configure one.
@@ -95,6 +99,29 @@ async def fetch_html(url: str) -> tuple[str, str]:
 @app.get("/health")
 def health():
     return {"status": "ok", "service": "susu-ai-research-center", "version": "0.1.0"}
+
+@app.get("/api/system/mode")
+def system_mode(authorization: str | None = Header(default=None)):
+    authorize(authorization)
+    state = get_mode()
+    return {"mode": state.mode, "si_enabled": state.si_enabled,
+            "safety_invariants": list(state.safety_invariants),
+            "note": "SI is an advanced research profile, not a safety bypass or a claim of achieved superintelligence."}
+
+@app.post("/api/system/mode")
+def change_system_mode(req: SIModeRequest, authorization: str | None = Header(default=None)):
+    authorize(authorization)
+    state = set_si_mode(req.enabled)
+    return {"mode": state.mode, "si_enabled": state.si_enabled,
+            "safety_invariants": list(state.safety_invariants),
+            "note": "High-impact actions still require separate human approval."}
+
+@app.get("/api/system/action-policy/{action}")
+def action_policy(action: str, authorization: str | None = Header(default=None)):
+    authorize(authorization)
+    return {"action": action, "requires_human_confirmation": action_requires_confirmation(action),
+            "mode": get_mode().mode}
+
 
 @app.post("/api/research/crawl")
 async def crawl(req: URLRequest, authorization: str | None = Header(default=None)):
