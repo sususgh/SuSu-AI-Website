@@ -45,6 +45,18 @@ class URLRequest(BaseModel):
 class SIModeRequest(BaseModel):
     enabled: bool
 
+LEARNING_POLICY = {
+    "enabled_in_standard_and_si": True,
+    "standard": {"speed": "medium", "concurrency": "limited", "priority": "scheduled"},
+    "si": {"speed": "high", "concurrency": "increased_within_resource_quotas", "priority": "elevated"},
+    "knowledge_base_auto_update": "planned_with_review_and_source_provenance",
+    "model_weight_auto_update": False,
+    "model_weight_changes_require_human_approval": True,
+    "authorized_sources_only": True,
+    "video_learning_requires_video_ingestion_pipeline": True,
+    "implementation_status": "policy_defined_scheduler_and_video_pipeline_not_yet_implemented"
+}
+
 def authorize(value: str | None):
     # Local development may omit token. Production must configure one.
     if TOKEN and value != f"Bearer {TOKEN}":
@@ -114,6 +126,7 @@ def system_mode(authorization: str | None = Header(default=None)):
     state = get_mode()
     return {"mode": state.mode, "si_enabled": state.si_enabled,
             "safety_invariants": list(state.safety_invariants),
+            "learning_policy": LEARNING_POLICY,
             "note": "SI is an advanced research profile, not a safety bypass or a claim of achieved superintelligence."}
 
 @app.post("/api/system/mode")
@@ -122,7 +135,17 @@ def change_system_mode(req: SIModeRequest, authorization: str | None = Header(de
     state = set_si_mode(req.enabled)
     return {"mode": state.mode, "si_enabled": state.si_enabled,
             "safety_invariants": list(state.safety_invariants),
+            "learning_policy": LEARNING_POLICY,
             "note": "High-impact actions still require separate human approval."}
+
+@app.get("/api/system/learning-policy")
+def learning_policy(authorization: str | None = Header(default=None)):
+    authorize(authorization)
+    state = get_mode()
+    profile = LEARNING_POLICY["si"] if state.si_enabled else LEARNING_POLICY["standard"]
+    return {"learning_enabled": True, "active_mode": state.mode,
+            "active_profile": profile, "policy": LEARNING_POLICY}
+
 
 @app.get("/api/system/action-policy/{action}")
 def action_policy(action: str, authorization: str | None = Header(default=None)):
