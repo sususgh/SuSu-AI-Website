@@ -20,3 +20,25 @@
 - 训练预算、容错策略和评估基线。
 
 不要在没有硬件盘点和训练预算的情况下启动 70B 全量训练。
+
+
+## QLoRA 启动入口（需在训练主机执行）
+
+先安装与本机 CUDA 驱动匹配的 PyTorch，再安装依赖并检查 GPU：
+
+```bash
+python -m pip install -r requirements-qlora.txt
+python preflight.py
+```
+
+准备经过许可证与隐私审查的 JSONL 数据（格式见 `DATA_FORMAT.md`），然后指定一个你有权使用的基础模型：
+
+```bash
+export MODEL_ID="组织/已获许可的模型"
+export DATA_PATH="/绝对路径/approved-train.jsonl"
+python train_qlora.py --output ./runs/susu-ai-sft-pilot --max-steps 200
+```
+
+该入口执行的是 QLoRA 监督微调试验，不是从零预训练 70B。建议先用 3B–8B 模型验证数据、训练流程和评估，再按 GPU 盘点扩展到 70B。具体显存取决于模型结构、上下文长度、批量大小和优化策略；70B QLoRA 常见估算约 40–48 GiB 起步，不能视为所有配置都能稳定运行。请先运行 `preflight.py`，不要盲目启动。
+
+训练输出是 LoRA adapter 检查点，不是独立完整模型。上线前仍须进行独立评估、安全审查、许可证核验和人工批准。仓库不保存模型权重、训练数据或任何密钥。
