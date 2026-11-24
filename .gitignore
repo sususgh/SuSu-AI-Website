@@ -1,0 +1,30 @@
+# Model weights and checkpoints
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.ckpt
+*.gguf
+*.onnx
+*.engine
+checkpoints/
+weights/
+artifacts/
+
+# Training outputs and datasets
+runs/
+wandb/
+mlruns/
+data/raw/
+data/processed/
+
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+__pycache__/
+.venv/
+venv/
