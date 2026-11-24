@@ -73,3 +73,28 @@ nvidia-smi
 ```
 
 先盘点，再根据实际 GPU、显存和操作系统选择 PyTorch/CUDA 安装命令。PyTorch 官方安装选择器会根据系统与计算平台生成匹配命令；不要盲目复制其他机器的 CUDA 安装命令。
+
+
+## 教师模型输出蒸馏（离线数据准备）
+
+当前第一阶段采用可审计的**输出蒸馏**：把经授权教师模型生成、经人工核验的问答样本整理成 SFT 数据，再复用上面的 QLoRA 训练入口。仓库脚本不会自动调用第三方模型、不会抓取网页，也不会下载教师模型。
+
+输入文件每行一个 JSON 对象，字段如下：
+
+```json
+{"prompt":"解释什么是向量数据库","teacher_response":"向量数据库用于存储和检索向量表示……","teacher_model":"有权使用的教师模型名称","license":"已核验的许可或服务条款标识","source":"样本来源/任务编号"}
+```
+
+先运行离线检查与转换：
+
+```bash
+python training/prepare_distillation.py --input ./data/teacher-samples.jsonl --output ./data/distilled-sft.jsonl --report ./data/distillation-report.json
+```
+
+再把生成的数据交给 QLoRA 训练入口：
+
+```bash
+python training/train_qlora.py --model "你的已获许可基础模型" --data ./data/distilled-sft.jsonl --output ./runs/susu-ai-distilled-pilot --max-steps 200
+```
+
+脚本会拒绝缺少来源、教师模型或许可标签的样本，拒绝明确标记为未知/未核验许可的样本，并去重、生成数据摘要报告。**填写一个许可标签不等于完成法律核验**：开始蒸馏前仍须核对模型许可证、API 服务条款、输出使用限制、隐私与版权。第一阶段只做输出蒸馏；Logits 蒸馏需要教师模型提供可合法使用的 logits/概率分布，不能从普通聊天 API 答案中凭空恢复。
