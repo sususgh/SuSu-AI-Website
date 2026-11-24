@@ -16,6 +16,8 @@ python -m venv .venv
 # Windows: .venv\\Scripts\\activate
 # Linux/macOS: source .venv/bin/activate
 pip install -r requirements.txt
+playwright install chromium
+# 另外安装系统 Tesseract OCR（图片识别需要）
 uvicorn app.main:app --reload --host 127.0.0.1 --port 8080
 ```
 
