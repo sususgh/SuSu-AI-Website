@@ -20,7 +20,7 @@ SuSu AI 是统一 API 网关，不绑定单一模型厂商。可注册多个模�
 客户端接口：
 - `GET /v1/models`
 - `POST /v1/chat/completions`
-- `GET /v1/usage`
+- `GET /v1/usage`（返回该 API Key 的累计 Token、模型分类和最近 50 条调用记录；需使用对应 API Key）
 
 管理员接口（Bearer ADMIN_TOKEN）：
 - `POST /admin/providers` 添加上游提供方（name, base_url, api_key, protocol）
@@ -40,9 +40,9 @@ SuSu AI 是统一 API 网关，不绑定单一模型厂商。可注册多个模�
 6. 对第三方客户端提供 Base URL（Worker 地址 + /v1）、用户 API Key 和模型名称。
 
 ## 安全与限制
-- 用户 API Key 仅保存 SHA-256 摘要；完整密钥创建时只返回一次。
+- 用户 API Key 仅保存 SHA-256 摘要；完整密钥创建时只返回一次。\n- 非流式聊天响应若上游返回 `usage` 字段，会记录输入、输出和总 Token，并按 API Key 隔离查询。流式响应目前不计入 Token 统计；上游不返回 usage 时也无法准确统计。
 - 上游 API Key 使用 AES-GCM 加密后存入 D1；加密主密钥只放 Worker Secret，严禁提交到 Git。
-- 目前管理接口采用单管理员令牌，后续需接入真实 OAuth/用户角色/租户隔离、速率限制和配额。
+- 目前管理接口仍采用单管理员令牌；Google/GitHub OAuth、用户 Session、个人密钥归属和真正的用户级控制台尚未完成，不能视为已上线。
 - Worker 需通过安全可达的 HTTPS Tunnel/私有网络访问上游模型；不要裸露本地推理服务端口。
 - 当前仅自动代理 OpenAI Chat Completions 协议。非兼容模型协议需要对应适配器。不是所有模型权重都能直接调用，必须先部署推理服务或有供应商 API 权限。
 
