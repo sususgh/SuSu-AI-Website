@@ -13,3 +13,5 @@ CREATE TABLE IF NOT EXISTS models (
  FOREIGN KEY(provider_id) REFERENCES providers(id) ON DELETE CASCADE
 );
 CREATE INDEX IF NOT EXISTS idx_models_provider ON models(provider_id,enabled);
+
+-- Cloudflare Worker rate limiting counters are managed by Cloudflare bindings, not D1.
