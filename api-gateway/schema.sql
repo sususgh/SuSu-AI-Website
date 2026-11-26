@@ -30,3 +30,22 @@ CREATE TABLE IF NOT EXISTS usage_events (
 );
 CREATE INDEX IF NOT EXISTS idx_usage_events_key_created ON usage_events(api_key_id,created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_usage_events_key_model ON usage_events(api_key_id,model_name);
+
+-- Request-level traffic and token telemetry, including streamed responses.
+CREATE TABLE IF NOT EXISTS api_traffic (
+ id TEXT PRIMARY KEY,
+ api_key_id TEXT NOT NULL,
+ model_name TEXT NOT NULL,
+ prompt_tokens INTEGER NOT NULL DEFAULT 0,
+ completion_tokens INTEGER NOT NULL DEFAULT 0,
+ total_tokens INTEGER NOT NULL DEFAULT 0,
+ request_bytes INTEGER NOT NULL DEFAULT 0,
+ response_bytes INTEGER NOT NULL DEFAULT 0,
+ duration_ms INTEGER NOT NULL DEFAULT 0,
+ status_code INTEGER NOT NULL DEFAULT 0,
+ is_stream INTEGER NOT NULL DEFAULT 0,
+ created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ FOREIGN KEY(api_key_id) REFERENCES api_keys(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_api_traffic_created ON api_traffic(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_api_traffic_key_created ON api_traffic(api_key_id,created_at DESC);
