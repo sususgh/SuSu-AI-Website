@@ -10,3 +10,18 @@ database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
 [vars]
 # Set UPSTREAM_BASE_URL and secrets after creating the Cloudflare Tunnel route.
 # Example: https://your-private-model-origin.example
+
+# Approximate edge rate limits. Also configure zone-level WAF rate limiting rules.
+[[ratelimits]]
+name = "API_KEY_LIMITER"
+namespace_id = "9001"
+  [ratelimits.simple]
+  limit = 60
+  period = 60
+
+[[ratelimits]]
+name = "ADMIN_LIMITER"
+namespace_id = "9002"
+  [ratelimits.simple]
+  limit = 20
+  period = 60
