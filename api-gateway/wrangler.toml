@@ -1,0 +1,12 @@
+name = "susu-ai-api"
+main = "src/index.js"
+compatibility_date = "2026-11-26"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "susu-ai-api"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+
+[vars]
+# Set UPSTREAM_BASE_URL and secrets after creating the Cloudflare Tunnel route.
+# Example: https://your-private-model-origin.example
