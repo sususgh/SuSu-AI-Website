@@ -1,106 +1,34 @@
-const cors = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
-  "Access-Control-Allow-Headers": "Authorization,Content-Type",
-  "Access-Control-Max-Age": "86400"
-};
-const json = (data, status = 200) => new Response(JSON.stringify(data), {
-  status, headers: { "Content-Type": "application/json; charset=utf-8", ...cors }
-});
-const hex = (bytes) => [...new Uint8Array(bytes)].map(b => b.toString(16).padStart(2, "0")).join("");
-async function sha256(value) {
-  return hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)));
-}
-function makeKey() {
-  const bytes = crypto.getRandomValues(new Uint8Array(32));
-  let binary = "";
-  for (const b of bytes) binary += String.fromCharCode(b);
-  return "sk-susu-" + btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
-}
-function bearer(request) {
-  const value = request.headers.get("Authorization") || "";
-  return value.startsWith("Bearer ") ? value.slice(7).trim() : "";
-}
-async function authorizeUser(request, env) {
-  const key = bearer(request);
-  if (!key || !env.DB) return null;
-  const hash = await sha256(key);
-  const row = await env.DB.prepare(
-    "SELECT id, name FROM api_keys WHERE key_hash = ? AND revoked_at IS NULL"
-  ).bind(hash).first();
-  if (row) await env.DB.prepare(
-    "UPDATE api_keys SET request_count = request_count + 1, last_used_at = CURRENT_TIMESTAMP WHERE id = ?"
-  ).bind(row.id).run();
-  return row || null;
-}
-async function admin(request, env) {
-  const supplied = bearer(request);
-  return !!env.ADMIN_TOKEN && supplied === env.ADMIN_TOKEN;
-}
-async function handle(request, env) {
-  const url = new URL(request.url);
-  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
-  if (!env.DB) return json({ error: { message: "D1 database is not configured", type: "server_error" } }, 503);
-
-  if (url.pathname === "/admin/keys") {
-    if (!(await admin(request, env))) return json({ error: { message: "Admin authentication required" } }, 401);
-    if (request.method === "GET") {
-      const result = await env.DB.prepare(
-        "SELECT id, name, prefix, created_at, last_used_at, request_count, revoked_at FROM api_keys ORDER BY created_at DESC LIMIT 100"
-      ).all();
-      return json({ data: result.results || [] });
-    }
-    if (request.method === "POST") {
-      let body;
-      try { body = await request.json(); } catch { return json({ error: { message: "Invalid JSON" } }, 400); }
-      const name = String(body.name || "My API Key").trim().slice(0, 80);
-      if (!name) return json({ error: { message: "Key name is required" } }, 400);
-      const key = makeKey();
-      const id = crypto.randomUUID();
-      const prefix = key.slice(0, 15);
-      await env.DB.prepare(
-        "INSERT INTO api_keys (id, name, key_hash, prefix) VALUES (?, ?, ?, ?)"
-      ).bind(id, name, await sha256(key), prefix).run();
-      return json({ id, name, api_key: key, key_prefix: prefix, message: "Copy this key now. It cannot be shown again." }, 201);
-    }
-    return json({ error: { message: "Method not allowed" } }, 405);
-  }
-
-  const revoke = url.pathname.match(/^\/admin\/keys\/([a-f0-9-]+)\/revoke$/i);
-  if (revoke && request.method === "POST") {
-    if (!(await admin(request, env))) return json({ error: { message: "Admin authentication required" } }, 401);
-    await env.DB.prepare("UPDATE api_keys SET revoked_at = CURRENT_TIMESTAMP WHERE id = ?").bind(revoke[1]).run();
-    return json({ id: revoke[1], revoked: true });
-  }
-
-  if (!url.pathname.startsWith("/v1/")) return json({ error: { message: "Not found" } }, 404);
-  const user = await authorizeUser(request, env);
-  if (!user) return json({ error: { message: "Invalid or missing API key" }, type: "authentication_error" }, 401);
-
-  if (url.pathname === "/v1/usage" && request.method === "GET") {
-    const row = await env.DB.prepare(
-      "SELECT name, prefix, created_at, last_used_at, request_count FROM api_keys WHERE id = ?"
-    ).bind(user.id).first();
-    return json({ data: row });
-  }
-  if (url.pathname === "/v1/models" && request.method === "GET") {
-    if (!env.UPSTREAM_BASE_URL) return json({ error: { message: "UPSTREAM_BASE_URL is not configured" } }, 503);
-    const upstream = new URL("/v1/models", env.UPSTREAM_BASE_URL);
-    const headers = {};
-    if (env.UPSTREAM_API_KEY) headers.Authorization = "Bearer " + env.UPSTREAM_API_KEY;
-    const response = await fetch(upstream, { headers });
-    return new Response(response.body, { status: response.status, headers: { ...cors, "Content-Type": response.headers.get("Content-Type") || "application/json" } });
-  }
-  if (url.pathname === "/v1/chat/completions" && request.method === "POST") {
-    if (!env.UPSTREAM_BASE_URL) return json({ error: { message: "UPSTREAM_BASE_URL is not configured" } }, 503);
-    const upstream = new URL("/v1/chat/completions", env.UPSTREAM_BASE_URL);
-    const headers = { "Content-Type": "application/json" };
-    if (env.UPSTREAM_API_KEY) headers.Authorization = "Bearer " + env.UPSTREAM_API_KEY;
-    const response = await fetch(upstream, { method: "POST", headers, body: await request.text() });
-    const outHeaders = new Headers(cors);
-    outHeaders.set("Content-Type", response.headers.get("Content-Type") || "application/json");
-    return new Response(response.body, { status: response.status, headers: outHeaders });
-  }
-  return json({ error: { message: "Unsupported endpoint or method" } }, 404);
-}
-export default { fetch: handle };
+const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Methods":"GET,POST,OPTIONS","Access-Control-Allow-Headers":"Authorization,Content-Type","Access-Control-Max-Age":"86400"};
+const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8",...cors}});
+const enc=new TextEncoder();
+const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");
+async function sha256(v){return hex(await crypto.subtle.digest("SHA-256",enc.encode(v)));}
+function b64(b){let s="";for(const x of new Uint8Array(b))s+=String.fromCharCode(x);return btoa(s);}
+function unb64(s){return Uint8Array.from(atob(s),c=>c.charCodeAt(0));}
+function makeKey(){return "sk-susu-"+b64(crypto.getRandomValues(new Uint8Array(32))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"");}
+function bearer(r){const v=r.headers.get("Authorization")||"";return v.startsWith("Bearer ")?v.slice(7).trim():"";}
+async function isAdmin(r,e){return !!e.ADMIN_TOKEN&&bearer(r)===e.ADMIN_TOKEN;}
+async function auth(r,e){const k=bearer(r);if(!k||!e.DB)return null;const row=await e.DB.prepare("SELECT id,name FROM api_keys WHERE key_hash=? AND revoked_at IS NULL").bind(await sha256(k)).first();if(row)await e.DB.prepare("UPDATE api_keys SET request_count=request_count+1,last_used_at=CURRENT_TIMESTAMP WHERE id=?").bind(row.id).run();return row||null;}
+async function cryptoKey(e){if(!e.MASTER_ENCRYPTION_KEY)throw new Error("MASTER_ENCRYPTION_KEY secret is not configured");const raw=await crypto.subtle.digest("SHA-256",enc.encode(e.MASTER_ENCRYPTION_KEY));return crypto.subtle.importKey("raw",raw,{name:"AES-GCM"},false,["encrypt","decrypt"]);}
+async function encrypt(v,e){const iv=crypto.getRandomValues(new Uint8Array(12));const c=await crypto.subtle.encrypt({name:"AES-GCM",iv},await cryptoKey(e),enc.encode(v));return b64(iv)+"."+b64(c);}
+async function decrypt(v,e){const [i,c]=v.split(".");const p=await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(i)},await cryptoKey(e),unb64(c));return new TextDecoder().decode(p);}
+function validBase(v){try{const u=new URL(v);return u.protocol==="https:"&&!u.username&&!u.password&&!u.search&&!u.hash;}catch{return false;}}
+async function providerConfig(row,e){return {id:row.id,name:row.name,base_url:row.base_url,protocol:row.protocol,api_key:await decrypt(row.encrypted_api_key,e)};}
+async function listModels(e){const r=await e.DB.prepare("SELECT model_name,display_name,provider_id,upstream_model FROM models WHERE enabled=1 ORDER BY model_name").all();return r.results||[];}
+async function handle(r,e){const u=new URL(r.url),p=u.pathname;if(r.method==="OPTIONS")return new Response(null,{status:204,headers:cors});if(!e.DB)return json({error:{message:"D1 database is not configured"}},503);
+if(p==="/admin/keys"){if(!await isAdmin(r,e))return json({error:{message:"Admin authentication required"}},401);if(r.method==="GET"){const q=await e.DB.prepare("SELECT id,name,prefix,created_at,last_used_at,request_count,revoked_at FROM api_keys ORDER BY created_at DESC LIMIT 100").all();return json({data:q.results||[]});}if(r.method==="POST"){let b;try{b=await r.json()}catch{return json({error:{message:"Invalid JSON"}},400)}const name=String(b.name||"My API Key").trim().slice(0,80);if(!name)return json({error:{message:"Key name required"}},400);const key=makeKey(),id=crypto.randomUUID(),prefix=key.slice(0,15);await e.DB.prepare("INSERT INTO api_keys(id,name,key_hash,prefix) VALUES(?,?,?,?)").bind(id,name,await sha256(key),prefix).run();return json({id,name,api_key:key,key_prefix:prefix,message:"Copy this key now; it cannot be shown again."},201);}return json({error:{message:"Method not allowed"}},405);}
+const revoke=p.match(/^\/admin\/keys\/([a-f0-9-]+)\/revoke$/i);if(revoke&&r.method==="POST"){if(!await isAdmin(r,e))return json({error:{message:"Admin authentication required"}},401);await e.DB.prepare("UPDATE api_keys SET revoked_at=CURRENT_TIMESTAMP WHERE id=?").bind(revoke[1]).run();return json({id:revoke[1],revoked:true});}
+if(p.startsWith("/admin/")){if(!await isAdmin(r,e))return json({error:{message:"Admin authentication required"}},401);
+if(p==="/admin/providers"&&r.method==="GET"){const q=await e.DB.prepare("SELECT id,name,base_url,protocol,created_at FROM providers ORDER BY created_at DESC").all();return json({data:q.results||[]});}
+if(p==="/admin/providers"&&r.method==="POST"){let b;try{b=await r.json()}catch{return json({error:{message:"Invalid JSON"}},400)}const name=String(b.name||"").trim().slice(0,80),base=String(b.base_url||"").trim(),key=String(b.api_key||"").trim(),protocol=String(b.protocol||"openai-compatible");if(!name||!validBase(base)||!key||protocol!=="openai-compatible")return json({error:{message:"需要名称、HTTPS Base URL、上游 API Key；当前适配器为 OpenAI-compatible"}},400);const id=crypto.randomUUID();try{await e.DB.prepare("INSERT INTO providers(id,name,base_url,protocol,encrypted_api_key) VALUES(?,?,?,?,?)").bind(id,name,base,protocol,await encrypt(key,e)).run();}catch(err){return json({error:{message:err.message}},500)}return json({id,name,base_url:base,protocol},201);}
+const delp=p.match(/^\/admin\/providers\/([a-f0-9-]+)$/i);if(delp&&r.method==="DELETE"){await e.DB.prepare("DELETE FROM models WHERE provider_id=?").bind(delp[1]).run();await e.DB.prepare("DELETE FROM providers WHERE id=?").bind(delp[1]).run();return json({id:delp[1],deleted:true});}
+if(p==="/admin/models"&&r.method==="GET"){const q=await e.DB.prepare("SELECT m.id,m.model_name,m.display_name,m.provider_id,m.upstream_model,m.enabled,p.name AS provider_name FROM models m JOIN providers p ON p.id=m.provider_id ORDER BY m.model_name").all();return json({data:q.results||[]});}
+if(p==="/admin/models"&&r.method==="POST"){let b;try{b=await r.json()}catch{return json({error:{message:"Invalid JSON"}},400)}const model=String(b.model_name||"").trim().slice(0,120),upstream=String(b.upstream_model||model).trim().slice(0,160),provider=String(b.provider_id||"");if(!model||!provider)return json({error:{message:"model_name and provider_id are required"}},400);const exists=await e.DB.prepare("SELECT id FROM providers WHERE id=?").bind(provider).first();if(!exists)return json({error:{message:"Provider not found"}},404);const id=crypto.randomUUID();try{await e.DB.prepare("INSERT INTO models(id,model_name,display_name,provider_id,upstream_model) VALUES(?,?,?,?,?)").bind(id,model,String(b.display_name||model).slice(0,120),provider,upstream).run();}catch(err){return json({error:{message:err.message}},409)}return json({id,model_name:model,upstream_model:upstream,provider_id:provider},201);}
+const delm=p.match(/^\/admin\/models\/([a-f0-9-]+)$/i);if(delm&&r.method==="DELETE"){await e.DB.prepare("DELETE FROM models WHERE id=?").bind(delm[1]).run();return json({id:delm[1],deleted:true});}
+return json({error:{message:"Unknown admin endpoint"}},404);}
+if(!p.startsWith("/v1/"))return json({error:{message:"Not found"}},404);const user=await auth(r,e);if(!user)return json({error:{message:"Invalid or missing API key"},type:"authentication_error"},401);
+if(p==="/v1/usage"&&r.method==="GET"){const q=await e.DB.prepare("SELECT name,prefix,created_at,last_used_at,request_count FROM api_keys WHERE id=?").bind(user.id).first();return json({data:q});}
+if(p==="/v1/models"&&r.method==="GET"){const models=await listModels(e);return json({object:"list",data:models.map(m=>({id:m.model_name,object:"model",owned_by:"susu-ai"}))});}
+if(p==="/v1/chat/completions"&&r.method==="POST"){let body;try{body=await r.json()}catch{return json({error:{message:"Invalid JSON"}},400)}const model=String(body.model||"");const m=await e.DB.prepare("SELECT m.model_name,m.upstream_model,p.id AS provider_id,p.name,p.base_url,p.protocol,p.encrypted_api_key FROM models m JOIN providers p ON p.id=m.provider_id WHERE m.model_name=? AND m.enabled=1").bind(model).first();if(!m)return json({error:{message:"Unknown or disabled model: "+model,type:"invalid_request_error"}},404);if(m.protocol!=="openai-compatible")return json({error:{message:"Provider protocol adapter not implemented"}},501);let cfg;try{cfg=await providerConfig(m,e)}catch(err){return json({error:{message:err.message}},503)}const endpoint=new URL("/v1/chat/completions",cfg.base_url);body.model=m.upstream_model;const upstream=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+cfg.api_key},body:JSON.stringify(body)});const h=new Headers(cors);h.set("Content-Type",upstream.headers.get("Content-Type")||"application/json");return new Response(upstream.body,{status:upstream.status,headers:h});}
+return json({error:{message:"Unsupported endpoint or method"}},404);}
+export default{fetch:handle};
