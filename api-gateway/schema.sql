@@ -15,3 +15,18 @@ CREATE TABLE IF NOT EXISTS models (
 CREATE INDEX IF NOT EXISTS idx_models_provider ON models(provider_id,enabled);
 
 -- Cloudflare Worker rate limiting counters are managed by Cloudflare bindings, not D1.
+
+
+-- Per-key model usage telemetry (non-streaming responses with provider usage metadata).
+CREATE TABLE IF NOT EXISTS usage_events (
+ id TEXT PRIMARY KEY,
+ api_key_id TEXT NOT NULL,
+ model_name TEXT NOT NULL,
+ prompt_tokens INTEGER NOT NULL DEFAULT 0,
+ completion_tokens INTEGER NOT NULL DEFAULT 0,
+ total_tokens INTEGER NOT NULL DEFAULT 0,
+ created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ FOREIGN KEY(api_key_id) REFERENCES api_keys(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_usage_events_key_created ON usage_events(api_key_id,created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_usage_events_key_model ON usage_events(api_key_id,model_name);
