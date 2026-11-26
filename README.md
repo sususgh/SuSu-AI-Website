@@ -45,3 +45,11 @@ SuSu AI 是统一 API 网关，不绑定单一模型厂商。可注册多个模�
 - 目前管理接口采用单管理员令牌，后续需接入真实 OAuth/用户角色/租户隔离、速率限制和配额。
 - Worker 需通过安全可达的 HTTPS Tunnel/私有网络访问上游模型；不要裸露本地推理服务端口。
 - 当前仅自动代理 OpenAI Chat Completions 协议。非兼容模型协议需要对应适配器。不是所有模型权重都能直接调用，必须先部署推理服务或有供应商 API 权限。
+
+## DDoS 与滥用防护
+- Cloudflare 网络边缘自动 DDoS 防护覆盖 L3/L4/L7；仍需在 Cloudflare Zone 的 Security rules 配置 WAF 与 Rate limiting rules。
+- Worker 绑定 `API_KEY_LIMITER`：每个 API Key 约 60 次/分钟；`ADMIN_LIMITER`：按客户端 IP 约 20 次/分钟。Cloudflare Worker Rate Limiting 是近似、按边缘位置计数，不是全球严格配额。
+- Worker 对聊天请求体限制为 1 MiB，限制 max_tokens 不超过 4096，上游请求超时 90 秒。
+- 建议在 Cloudflare Dashboard > 网站/Zone > Security > DDoS 配置保持托管规则启用；Security rules > Rate limiting rules 为 `/v1/*`、`/admin/*` 分别设置规则。API 不宜对所有客户端强制浏览器交互式挑战。
+- Tunnel/私有网络只允许网关访问源站；防火墙禁止公网直接访问 llama.cpp 8000 端口。若曾开放过源站端口，先关闭公网入口并轮换凭据。
+- 这些代码保护只有在 D1、Worker bindings、WAF 规则和 Tunnel 实际部署后才生效；提交代码本身不会自动打开 Cloudflare 控制台设置。
