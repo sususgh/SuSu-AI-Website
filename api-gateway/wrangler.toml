@@ -25,3 +25,10 @@ namespace_id = "9002"
   [ratelimits.simple]
   limit = 20
   period = 60
+
+[[ratelimits]]
+name = "KEY_CREATE_LIMITER"
+namespace_id = "9003"
+  [ratelimits.simple]
+  limit = 3
+  period = 3600
