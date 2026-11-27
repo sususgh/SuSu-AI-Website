@@ -11,7 +11,8 @@ function redirectToLogin(url) {
 
 async function serveAsset(request) {
   const url = new URL(request.url);
-  const path = url.pathname === "/" ? "index.html" : decodeURIComponent(url.pathname).replace(/^\\/+/, "");
+  const requestedPath = url.pathname === "/" ? "index.html" : decodeURIComponent(url.pathname);
+  const path = requestedPath.startsWith("/") ? requestedPath.slice(1) : requestedPath;
   const content = STATIC_FILES[path];
   if (typeof content !== "string") {
     return new Response("Not Found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
