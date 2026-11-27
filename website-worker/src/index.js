@@ -48,6 +48,16 @@ async function proxyApi(request, url) {
   return fetch(new Request(target.toString(), init));
 }
 
+async function authenticationIsConfigured() {
+  const response = await fetch(API_ORIGIN + "/auth/config", {
+    method: "GET",
+    cf: { cacheTtl: 0, cacheEverything: false }
+  });
+  if (!response.ok) return false;
+  const data = await response.json().catch(() => null);
+  return data?.providers?.github === true || data?.providers?.google === true;
+}
+
 async function hasValidSession(request) {
   const headers = new Headers();
   const cookie = request.headers.get("Cookie");
@@ -76,7 +86,11 @@ export default {
     // The login page is the only public HTML page.
     if (url.pathname !== "/login.html") {
       try {
-        if (!(await hasValidSession(request))) return redirectToLogin(url);
+        // Keep the existing site reachable until at least one real OAuth provider is configured.
+        // As soon as GitHub or Google credentials are active, every non-login page is gated.
+        if (await authenticationIsConfigured() && !(await hasValidSession(request))) {
+          return redirectToLogin(url);
+        }
       } catch {
         return new Response("登录服务暂时不可用，请稍后重试。", {
           status: 503,
