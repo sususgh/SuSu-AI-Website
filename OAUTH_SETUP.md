@@ -8,7 +8,7 @@ Create an OAuth App under GitHub Settings → Developer settings → OAuth Apps.
 
 - Application name: SuSu AI
 - Homepage URL: https://susu-ai-website.2745653191.workers.dev
-- Authorization callback URL: https://susu-ai-api.2745653191.workers.dev/auth/callback/github
+- Authorization callback URL: https://susu-ai-website.2745653191.workers.dev/api/auth/callback/github
 
 Copy the Client ID and generate a Client Secret.
 
@@ -17,7 +17,7 @@ Copy the Client ID and generate a Client Secret.
 In Google Cloud Console → APIs & Services → Credentials, create an OAuth Client ID of type Web application.
 
 - Authorized JavaScript origin: https://susu-ai-website.2745653191.workers.dev
-- Authorized redirect URI: https://susu-ai-api.2745653191.workers.dev/auth/callback/google
+- Authorized redirect URI: https://susu-ai-website.2745653191.workers.dev/api/auth/callback/google
 
 Configure the OAuth consent screen and add test users if the app remains in Testing mode.
 
