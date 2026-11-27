@@ -13,6 +13,7 @@ $Pages = @(
     "index.html",
     "login.html",
     "api-platform.html",
+    "local-deploy.html",
     "cdn-scanner.html",
     "keys.html",
     "playground.html",
