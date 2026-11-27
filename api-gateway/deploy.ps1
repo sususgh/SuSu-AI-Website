@@ -30,7 +30,7 @@ try {
     if ($InputId -notmatch '^[0-9a-fA-F-]{20,}$') { throw "Database ID 格式不正确，请从 Cloudflare D1 数据库详情页复制完整 ID。" }
 
     $Config = [regex]::Replace($Config, '(database_id\s*=\s*)"[^"]+"', ('$1"' + $InputId + '"'), 1)
-    Set-Content -Path $ConfigPath -Value $Config -Encoding UTF8
+    [System.IO.File]::WriteAllText($ConfigPath, $Config, (New-Object System.Text.UTF8Encoding($false)))
 
     Write-Host "应用 D1 migrations..."
     & npx --yes wrangler@latest d1 migrations apply susu-ai-api --remote
