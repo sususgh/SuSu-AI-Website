@@ -7,7 +7,7 @@ workers_dev = true
 binding = "DB"
 database_name = "susu-ai-api"
 migrations_dir = "migrations"
-database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+database_id = "a4f45672-28ed-4777-bf8d-977707e58077"
 
 [vars]
 # Set UPSTREAM_BASE_URL and secrets after creating the Cloudflare Tunnel route.
