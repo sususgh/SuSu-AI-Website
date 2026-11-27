@@ -5,6 +5,7 @@ compatibility_date = "2026-11-26"
 [[d1_databases]]
 binding = "DB"
 database_name = "susu-ai-api"
+migrations_dir = "migrations"
 database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
 
 [vars]
