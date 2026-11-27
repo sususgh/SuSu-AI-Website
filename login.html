@@ -27,6 +27,8 @@ h1{font-size:29px;line-height:1.25;margin:8px 0}p{color:var(--muted);margin:8px 
 .actions .primary{background:linear-gradient(110deg,#176c9a,#5144b7);border-color:#55cfff66}
 .note{margin:20px 0 0;font-size:12px;color:#8298b5}
 @media(max-width:420px){body{padding:12px}.card{border-radius:17px}.provider{min-height:52px}}
+
+.provider[aria-disabled="true"]{opacity:.45;cursor:not-allowed;pointer-events:none;filter:saturate(.55)}
 </style>
 </head>
 <body>
@@ -141,8 +143,9 @@ h1{font-size:29px;line-height:1.25;margin:8px 0}p{color:var(--muted);margin:8px 
        const enabled=[];
        if(config.providers?.github)enabled.push("GitHub");
        if(config.providers?.google)enabled.push("Google");
+       if(config.providers?.email)enabled.push("QQ 邮箱验证码");
        if(enabled.length)setStatus("已启用："+enabled.join("、")+"。请选择登录方式。");
-       else setStatus("登录页面已就绪，但 GitHub / Google OAuth 凭据尚未配置。请按仓库 OAUTH_SETUP.md 配置 Cloudflare Worker Secrets。","error");
+       else setStatus("登录服务尚未配置。GitHub / Google 需要先配置 OAuth Client ID 和 Client Secret。","error");
      }
    }catch(error){setStatus("登录服务连接失败："+error.message,"error");}
  }
