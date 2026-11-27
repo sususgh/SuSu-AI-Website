@@ -53,7 +53,7 @@ if(p==="/public/status"&&r.method==="GET"){
    const upstream=Array.isArray(data.data)?data.data:[];
    const exists=upstream.some(item=>String(item.id)===String(row.upstream_model));
    return {model_name:row.model_name,display_name:row.display_name,provider_name:row.provider_name,available:exists,detail:exists?"上游已确认存在": "上游可连接，但模型列表中未找到该模型"};
-  }catch(err){return {model_name:row.model_name,display_name:row.display_name,provider_name:row.provider_name,available:false,detail:err.name==="TimeoutError"?"上游检测超时":err.message};}
+  }catch(err){return {model_name:row.model_name,display_name:row.display_name,provider_name:row.provider_name,available:false,detail:err.name==="TimeoutError"?"上游检测超时":"无法连接上游服务或解密配置失败"};}
  }));
  return json({service:"susu-ai-api",database:"connected",checked_at:new Date().toISOString(),model_count:checked.length,available_count:checked.filter(x=>x.available).length,models:checked});
 }
