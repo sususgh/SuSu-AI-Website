@@ -33,4 +33,4 @@ name = "KEY_CREATE_LIMITER"
 namespace_id = "9003"
   [ratelimits.simple]
   limit = 3
-  period = 3600
+  period = 60
