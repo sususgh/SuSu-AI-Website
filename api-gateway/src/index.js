@@ -83,7 +83,7 @@ async function sendQqVerificationEmail(to,code,e){
     await writer.write(enc.encode(body+"\r\n"));
     const sent=await readReply();
     if(!sent.startsWith("250"))throw new Error("QQ 邮件服务器未接受邮件："+sent.slice(0,180));
-    await writer.write(enc.encode("QUIT\\r\\n"));
+    await writer.write(enc.encode("QUIT\r\n"));
   }finally{
     try{reader.releaseLock();}catch{}
     try{writer.releaseLock();}catch{}
