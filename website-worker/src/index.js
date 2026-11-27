@@ -57,7 +57,7 @@ async function authenticationIsConfigured() {
   });
   if (!response.ok) return false;
   const data = await response.json().catch(() => null);
-  return data?.providers?.github === true || data?.providers?.google === true;
+  return data?.providers?.github === true || data?.providers?.google === true || data?.providers?.email === true;
 }
 
 async function hasValidSession(request) {
