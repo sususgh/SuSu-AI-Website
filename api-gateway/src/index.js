@@ -39,7 +39,7 @@ function smtpB64(value){return btoa(unescape(encodeURIComponent(value)));}
 async function sendQqVerificationEmail(to,code,e){
   const sender=String(e.QQ_SMTP_USER||"").trim().toLowerCase();
   const authCode=String(e.QQ_SMTP_AUTH_CODE||"").trim().replace(/\s+/g,"");
-  if(!/^[1-9][0-9]{4,10}@qq\.com$/.test(sender)||!authCode)throw new Error("QQ 邮箱 SMTP 尚未配置");
+  if(!/^[a-z0-9._%+-]+@qq\.com$/.test(sender)||!authCode)throw new Error("QQ 邮箱 SMTP 尚未配置");
   const socket=connect({hostname:"smtp.qq.com",port:465},{secureTransport:"on"});
   const reader=socket.readable.getReader(),writer=socket.writable.getWriter(),decoder=new TextDecoder();
   let buffer="";
@@ -83,7 +83,7 @@ async function sendQqVerificationEmail(to,code,e){
     await writer.write(enc.encode(body+"\r\n"));
     const sent=await readReply();
     if(!sent.startsWith("250"))throw new Error("QQ 邮件服务器未接受邮件："+sent.slice(0,180));
-    await command("QUIT",221);
+    await writer.write(enc.encode("QUIT\\r\\n"));
   }finally{
     try{reader.releaseLock();}catch{}
     try{writer.releaseLock();}catch{}
