@@ -1,3 +1,4 @@
+import { connect } from "cloudflare:sockets";
 const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Methods":"GET,POST,OPTIONS","Access-Control-Allow-Headers":"Authorization,Content-Type","Access-Control-Max-Age":"86400"};
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8",...cors}});
 const enc=new TextEncoder();
@@ -33,8 +34,107 @@ function validBase(v){try{const u=new URL(v);return u.protocol==="https:"&&!u.us
 async function providerConfig(row,e){return {id:row.id,name:row.name,base_url:row.base_url,protocol:row.protocol,api_key:await decrypt(row.encrypted_api_key,e)};}
 async function listModels(e){const r=await e.DB.prepare("SELECT model_name,display_name,provider_id,upstream_model FROM models WHERE enabled=1 ORDER BY model_name").all();return r.results||[];}
 async function saveTraffic(e,row){if(!e.DB)return;await e.DB.prepare("INSERT INTO api_traffic(id,api_key_id,model_name,prompt_tokens,completion_tokens,total_tokens,request_bytes,response_bytes,duration_ms,status_code,is_stream,billed_tokens) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),row.keyId,row.model,row.input||0,row.output||0,row.total||0,row.requestBytes||0,row.responseBytes||0,row.duration||0,row.status||0,row.stream?1:0,row.billed||0).run();}
+
+function smtpB64(value){return btoa(unescape(encodeURIComponent(value)));}
+async function sendQqVerificationEmail(to,code,e){
+  const sender=String(e.QQ_SMTP_USER||"").trim().toLowerCase();
+  const authCode=String(e.QQ_SMTP_AUTH_CODE||"").trim().replace(/\s+/g,"");
+  if(!/^[1-9][0-9]{4,10}@qq\.com$/.test(sender)||!authCode)throw new Error("QQ 邮箱 SMTP 尚未配置");
+  const socket=connect({hostname:"smtp.qq.com",port:465},{secureTransport:"on"});
+  const reader=socket.readable.getReader(),writer=socket.writable.getWriter(),decoder=new TextDecoder();
+  let buffer="";
+  const readReply=async()=>{
+    while(true){
+      const lines=buffer.split("\r\n");
+      if(lines.length>1){
+        let end=-1;
+        for(let i=0;i<lines.length-1;i++){if(/^\d{3} /.test(lines[i])){end=i;break;}}
+        if(end>=0){const result=lines.slice(0,end+1).join("\n");buffer=lines.slice(end+1).join("\r\n");return result;}
+      }
+      const part=await reader.read();
+      if(part.done)throw new Error("QQ SMTP 连接意外关闭");
+      buffer+=decoder.decode(part.value,{stream:true});
+    }
+  };
+  const command=async(line,expected)=>{
+    await writer.write(enc.encode(line+"\r\n"));
+    const reply=await readReply();
+    if(!reply.split("\n").some(x=>x.startsWith(String(expected))))throw new Error("QQ SMTP 返回异常："+reply.slice(0,180));
+    return reply;
+  };
+  try{
+    await socket.opened;
+    const greeting=await readReply();
+    if(!greeting.startsWith("220"))throw new Error("QQ SMTP 服务未就绪");
+    await command("EHLO susu-ai.workers.dev",250);
+    await command("AUTH LOGIN",334);
+    await command(btoa(sender),334);
+    await command(btoa(authCode),235);
+    await command("MAIL FROM:<"+sender+">",250);
+    await command("RCPT TO:<"+to+">",250);
+    await command("DATA",354);
+    const subject=smtpB64("SuSu AI 登录验证码");
+    const body=[
+      "From: SuSu AI <"+sender+">","To: <"+to+">","Subject: =?UTF-8?B?"+subject+"?=",
+      "MIME-Version: 1.0","Content-Type: text/plain; charset=UTF-8","Content-Transfer-Encoding: base64","",
+      btoa(unescape(encodeURIComponent("你的 SuSu AI 登录验证码是："+code+"。验证码 10 分钟内有效，请勿转发给任何人。如果不是你本人操作，请忽略此邮件。"))),
+      "."
+    ].join("\r\n");
+    await writer.write(enc.encode(body+"\r\n"));
+    const sent=await readReply();
+    if(!sent.startsWith("250"))throw new Error("QQ 邮件服务器未接受邮件："+sent.slice(0,180));
+    await command("QUIT",221);
+  }finally{
+    try{reader.releaseLock();}catch{}
+    try{writer.releaseLock();}catch{}
+    try{await socket.close();}catch{}
+  }
+}
+async function createEmailLoginTicket(email,e){
+  const subject=email.toLowerCase();
+  let user=await e.DB.prepare("SELECT id FROM users WHERE provider='qq_email' AND provider_sub=?").bind(subject).first();
+  const owner=subject==="2745653191@qq.com";
+  let userId;
+  if(user){
+    userId=user.id;
+    await e.DB.prepare("UPDATE users SET email=?,display_name=?,last_login_at=CURRENT_TIMESTAMP,role=CASE WHEN ? THEN 'superadmin' ELSE role END WHERE id=?").bind(subject,subject.split("@")[0],owner?1:0,userId).run();
+  }else{
+    userId=crypto.randomUUID();
+    await e.DB.prepare("INSERT INTO users(id,provider,provider_sub,email,display_name,role) VALUES(?,?,?,?,?,?)").bind(userId,"qq_email",subject,subject,subject.split("@")[0],owner?"superadmin":"user").run();
+  }
+  const ticket=randomToken(32),expires=new Date(Date.now()+5*60*1000).toISOString().replace("T"," ").slice(0,19);
+  await e.DB.prepare("INSERT INTO oauth_tickets(ticket_hash,user_id,expires_at) VALUES(?,?,?)").bind(await sha256(ticket),userId,expires).run();
+  return ticket;
+}
 async function route(r,e,ctx){const u=new URL(r.url),p=u.pathname;if(r.method==="OPTIONS")return new Response(null,{status:204,headers:{...cors,"Access-Control-Allow-Origin":e.APP_ORIGIN||APP_ORIGIN_DEFAULT,"Access-Control-Allow-Credentials":"true"}});
-if(p==="/auth/config"&&r.method==="GET")return authJson({providers:{github:!!(e.GITHUB_CLIENT_ID&&e.GITHUB_CLIENT_SECRET&&e.GITHUB_CLIENT_SECRET!=="GITHUB_CLIENT_SECRET"),google:!!(e.GOOGLE_CLIENT_ID&&e.GOOGLE_CLIENT_SECRET&&e.GOOGLE_CLIENT_SECRET!=="GOOGLE_CLIENT_SECRET")}},200,e);
+if(p==="/auth/config"&&r.method==="GET")return authJson({providers:{github:!!(e.GITHUB_CLIENT_ID&&e.GITHUB_CLIENT_SECRET&&e.GITHUB_CLIENT_SECRET!=="GITHUB_CLIENT_SECRET"),google:!!(e.GOOGLE_CLIENT_ID&&e.GOOGLE_CLIENT_SECRET&&e.GOOGLE_CLIENT_SECRET!=="GOOGLE_CLIENT_SECRET"),email:!!(e.QQ_SMTP_USER&&e.QQ_SMTP_AUTH_CODE)}},200,e);
+
+if(p==="/auth/email/send"&&r.method==="POST"){
+  const b=await r.json().catch(()=>({})),email=String(b.email||"").trim().toLowerCase();
+  if(!/^[a-z0-9._%+-]+@qq\.com$/.test(email))return authJson({error:"请输入有效的 QQ 邮箱地址（@qq.com）"},400,e);
+  if(!e.QQ_SMTP_USER||!e.QQ_SMTP_AUTH_CODE)return authJson({error:"QQ 邮箱验证码服务尚未配置 SMTP 发件账号和授权码"},503,e);
+  if(e.KEY_CREATE_LIMITER){const ip=r.headers.get("cf-connecting-ip")||"unknown",limit=await e.KEY_CREATE_LIMITER.limit({key:"email-code:"+ip});if(!limit.success)return authJson({error:"请求过于频繁，请稍后再试"},429,e);}
+  const prior=await e.DB.prepare("SELECT created_at FROM email_login_codes WHERE email=?").bind(email).first();
+  if(prior&&Date.now()-Date.parse(prior.created_at+"Z")<60000)return authJson({error:"验证码已发送，请 60 秒后再获取"},429,e);
+  const code=String(crypto.getRandomValues(new Uint32Array(1))[0]%1000000).padStart(6,"0");
+  const expires=new Date(Date.now()+10*60*1000).toISOString().replace("T"," ").slice(0,19);
+  const digest=await sha256(email+"|"+code+"|"+e.QQ_SMTP_AUTH_CODE);
+  await e.DB.prepare("INSERT INTO email_login_codes(email,code_hash,expires_at,attempts,created_at) VALUES(?,?,?,0,CURRENT_TIMESTAMP) ON CONFLICT(email) DO UPDATE SET code_hash=excluded.code_hash,expires_at=excluded.expires_at,attempts=0,created_at=CURRENT_TIMESTAMP").bind(email,digest,expires).run();
+  try{await sendQqVerificationEmail(email,code,e);}catch(err){await e.DB.prepare("DELETE FROM email_login_codes WHERE email=?").bind(email).run();return authJson({error:"验证码邮件发送失败，请检查 QQ 邮箱 SMTP 配置后重试"},502,e);}
+  return authJson({ok:true,message:"验证码已发送，请检查 QQ 邮箱收件箱和垃圾邮件箱",expires_in:600},200,e);
+}
+if(p==="/auth/email/verify"&&r.method==="POST"){
+  const b=await r.json().catch(()=>({})),email=String(b.email||"").trim().toLowerCase(),code=String(b.code||"").trim();
+  if(!/^[a-z0-9._%+-]+@qq\.com$/.test(email)||!/^\d{6}$/.test(code))return authJson({error:"邮箱或 6 位验证码格式不正确"},400,e);
+  const row=await e.DB.prepare("SELECT code_hash,expires_at,attempts FROM email_login_codes WHERE email=?").bind(email).first();
+  if(!row||row.expires_at<=new Date().toISOString().replace("T"," ").slice(0,19))return authJson({error:"验证码不存在或已过期，请重新获取"},400,e);
+  if(Number(row.attempts)>=5){await e.DB.prepare("DELETE FROM email_login_codes WHERE email=?").bind(email).run();return authJson({error:"验证码错误次数过多，请重新获取"},429,e);}
+  const digest=await sha256(email+"|"+code+"|"+e.QQ_SMTP_AUTH_CODE);
+  if(digest!==row.code_hash){await e.DB.prepare("UPDATE email_login_codes SET attempts=attempts+1 WHERE email=?").bind(email).run();return authJson({error:"验证码错误，请检查后重试"},400,e);}
+  await e.DB.prepare("DELETE FROM email_login_codes WHERE email=?").bind(email).run();
+  const ticket=await createEmailLoginTicket(email,e);
+  return authJson({ok:true,ticket},200,e);
+}
 if(p==="/auth/exchange-ticket"&&r.method==="POST"){const b=await r.json().catch(()=>({})),ticket=String(b.ticket||"");if(!ticket)return authJson({error:"缺少一次性登录票据"},400,e);const row=await e.DB.prepare("SELECT user_id FROM oauth_tickets WHERE ticket_hash=? AND expires_at>CURRENT_TIMESTAMP").bind(await sha256(ticket)).first();await e.DB.prepare("DELETE FROM oauth_tickets WHERE ticket_hash=?").bind(await sha256(ticket)).run();if(!row)return authJson({error:"登录票据无效或已过期"},401,e);const session=randomToken(32),expires=new Date(Date.now()+30*86400000).toISOString().replace("T"," ").slice(0,19);await e.DB.prepare("INSERT INTO user_sessions(token_hash,user_id,expires_at) VALUES(?,?,?)").bind(await sha256(session),row.user_id,expires).run();return new Response(JSON.stringify({ok:true,expires_at:expires}),{status:200,headers:{"Content-Type":"application/json; charset=utf-8","Access-Control-Allow-Origin":e.APP_ORIGIN||APP_ORIGIN_DEFAULT,"Access-Control-Allow-Credentials":"true","Vary":"Origin","Cache-Control":"no-store","Set-Cookie":"susu_session="+encodeURIComponent(session)+"; HttpOnly; Secure; SameSite=None; Path=/; Max-Age=2592000"}});}if(p==="/auth/me"&&r.method==="GET")return authMe(r,e);
 if(p==="/auth/logout"&&r.method==="POST")return authLogout(r,e);
 const loginMatch=p.match(/^\/auth\/login\/(github|google)$/);if(loginMatch&&r.method==="GET")return authLogin(loginMatch[1],e);
