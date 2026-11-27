@@ -67,4 +67,4 @@ SuSu AI 采用**官网 Worker + 独立 API Gateway Worker** 的 B 架构：
 - 上游 API Key 由 Worker 使用 AES-GCM 加密后存入 D1。
 - 自建推理服务不要直接暴露公网端口；优先使用 Cloudflare Tunnel/私有网络，仅允许 API Gateway 访问。
 - Worker 代码包含基础限流与请求体限制；仍需在 Cloudflare 配置 WAF/Rate Limiting。不能把“代码已提交”视为 DDoS 防护规则已在 Cloudflare 控制台启用。
-- 当前管理端仍是单管理员令牌模式；Google/GitHub OAuth、用户 Session、用户级自助密钥归属尚未完成，不能宣传为已经上线。
+- GitHub/Google OAuth 回调、一次性票据交换和用户 Session 代码已实现；必须先在 Cloudflare Worker Secrets 中配置真实 OAuth Client ID/Secret，登录才会启用。邮箱验证码登录尚未实现。
