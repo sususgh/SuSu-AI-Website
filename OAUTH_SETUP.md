@@ -53,3 +53,18 @@ Google is optional until you configure its corresponding two secrets. After savi
 4. The login page exchanges the one-time ticket and checks `/auth/me`. The ticket is short-lived and single-use.
 
 Never paste the Client Secret into chat or commit it to GitHub.
+
+
+## QQ 邮箱验证码登录
+
+QQ 邮箱登录已接入 API Worker。验证码通过 QQ 邮箱 SMTP 服务器发送，使用隐式 TLS 的 `smtp.qq.com:465`，不会把验证码或邮箱密码写入数据库。
+
+1. 登录 QQ 邮箱网页版 → 设置 → 账户。
+2. 找到 POP3/IMAP/SMTP 服务，开启 SMTP 服务，并按页面提示生成**邮箱授权码**。这里需要的是授权码，不是 QQ 登录密码。
+3. 打开 Cloudflare → Workers & Pages → `susu-ai-api` → Settings → Variables and Secrets。
+4. 添加以下两个项目，类型均选 **Secret**：
+   - `QQ_SMTP_USER`：用于发信的 QQ 邮箱地址，例如 `你的QQ号@qq.com`
+   - `QQ_SMTP_AUTH_CODE`：QQ 邮箱生成的 SMTP 授权码
+5. 保存后打开 `https://susu-ai-website.2745653191.workers.dev/login.html`。输入任意 QQ 邮箱地址，点击“发送验证码”，再输入收到的 6 位验证码登录。
+
+验证码有效期 10 分钟，60 秒内不可重复发送同一邮箱的验证码，最多允许 5 次错误尝试。请勿把 QQ 邮箱授权码粘贴到聊天或提交到 GitHub。
