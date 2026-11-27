@@ -16,7 +16,7 @@ if ! npx --yes wrangler@latest whoami >/dev/null 2>&1; then
 fi
 npx --yes wrangler@latest whoami
 
-CURRENT_ID="$(python3 -c 'import re; s=open("wrangler.toml",encoding="utf-8").read(); m=re.search(r"database_id\\s*=\\s*\"([^\"]+)\"",s); print(m.group(1) if m else "")')"
+CURRENT_ID="$(awk -F '"' '/^[[:space:]]*database_id[[:space:]]*=/ {print $2; exit}' wrangler.toml)"
 if [[ "$CURRENT_ID" == "REPLACE_WITH_YOUR_D1_DATABASE_ID" || -z "$CURRENT_ID" ]]; then CURRENT_ID=""; fi
 if [[ -n "$CURRENT_ID" ]]; then
   read -r -p "D1 Database ID（回车保留当前值 $CURRENT_ID）: " DB_ID
@@ -30,13 +30,17 @@ if [[ ! "$DB_ID" =~ ^[0-9a-fA-F-]{20,}$ ]]; then
 fi
 
 python3 - "$DB_ID" <<'PY'
-import pathlib, re, sys
+import pathlib, sys
 p = pathlib.Path("wrangler.toml")
-s = p.read_text(encoding="utf-8")
-s, count = re.subn(r'(database_id\\s*=\\s*)\"[^\"]+\"', lambda m: m.group(1) + '"' + sys.argv[1] + '"', s, count=1)
-if count != 1:
+lines = p.read_text(encoding="utf-8").splitlines()
+for i, line in enumerate(lines):
+    if line.strip().startswith("database_id"):
+        indent = line[:len(line) - len(line.lstrip())]
+        lines[i] = indent + 'database_id = "' + sys.argv[1] + '"'
+        break
+else:
     raise SystemExit("无法在 wrangler.toml 中定位 database_id")
-p.write_text(s, encoding="utf-8")
+p.write_text("\n".join(lines) + "\n", encoding="utf-8")
 PY
 
 echo
