@@ -64,7 +64,7 @@ h1{font-size:29px;line-height:1.25;margin:8px 0}p{color:var(--muted);margin:8px 
  <div class="actions"><a class="primary" href="index.html">进入官网</a><a href="keys.html">我的 API Keys</a><a id="adminlink" href="superadmin.html" hidden>管理中心</a><button id="logout" type="button">退出登录</button></div>
 </div>
 <div id="status" class="status" role="status" aria-live="polite">正在检查登录服务配置…</div>
-<p class="note">安全提示：OAuth 授权在 GitHub / Google 官方页面完成。SuSu AI 只接收授权结果，不会要求你提供第三方账号密码。登录凭据应保存在 Cloudflare Worker Secrets 中，不要提交到 GitHub 仓库。</p>
+<p class="note">安全提示：GitHub / Google 授权在官方页面完成；QQ 邮箱登录通过邮件验证码验证。SuSu AI 不会要求你提供 QQ 登录密码。SMTP 授权码只保存在 Cloudflare Worker Secrets 中，不要提交到 GitHub 仓库。</p>
 </main>
 <script>
 (()=> {
