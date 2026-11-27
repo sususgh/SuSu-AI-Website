@@ -1,3 +1,4 @@
+import { STATIC_FILES } from "./assets.js";
 const API_ORIGIN = "https://susu-ai-api.2745653191.workers.dev";
 
 function redirectToLogin(url) {
@@ -8,22 +9,22 @@ function redirectToLogin(url) {
   );
 }
 
-async function serveAsset(request, env) {
+async function serveAsset(request) {
   const url = new URL(request.url);
-  const assetRequest = url.pathname === "/"
-    ? new Request(new URL("/index.html", url.origin), request)
-    : request;
-  const response = await env.ASSETS.fetch(assetRequest);
-  const headers = new Headers(response.headers);
-  headers.set("Cache-Control", "private, no-store");
-  headers.set("X-Content-Type-Options", "nosniff");
-  headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
-  headers.set("X-Frame-Options", "DENY");
-  return new Response(response.body, {
-    status: response.status,
-    statusText: response.statusText,
-    headers
+  const path = url.pathname === "/" ? "index.html" : decodeURIComponent(url.pathname).replace(/^\\/+/, "");
+  const content = STATIC_FILES[path];
+  if (typeof content !== "string") {
+    return new Response("Not Found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
+  }
+  const contentType = path.endsWith(".html") ? "text/html; charset=utf-8" : path.endsWith(".md") ? "text/markdown; charset=utf-8" : "text/plain; charset=utf-8";
+  const headers = new Headers({
+    "Content-Type": contentType,
+    "Cache-Control": "private, no-store",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "X-Frame-Options": "DENY"
   });
+  return new Response(request.method === "HEAD" ? null : content, { status: 200, headers });
 }
 
 async function proxyApi(request, url) {
@@ -99,6 +100,6 @@ export default {
       }
     }
 
-    return serveAsset(request, env);
+    return serveAsset(request);
   }
 };
