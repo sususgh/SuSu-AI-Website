@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#050914"><meta name="description" content="SuSu AI 在线模型体验与对话工作台">
+<title>SuSu AI · 在线体验</title>
+<style>
+:root{color-scheme:dark;--bg:#050914;--panel:#0b1426;--line:#244361;--cyan:#4de7ff;--purple:#927cff;--mint:#63f2c0;--text:#edf7ff;--muted:#9ab0c7}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:linear-gradient(#13223a55 1px,transparent 1px),linear-gradient(90deg,#13223a55 1px,transparent 1px),radial-gradient(ellipse at 70% 0%,#1b4c7180,transparent 42%),#050914;background-size:40px 40px,40px 40px,auto;color:var(--text);font:15px/1.65 system-ui,"Microsoft YaHei",sans-serif}
+a{color:var(--cyan);text-decoration:none}.wrap{width:min(1040px,calc(100% - 28px));margin:auto}header{border-bottom:1px solid #49dfff33;background:#050a15e8;backdrop-filter:blur(14px)}.nav{height:66px;display:flex;align-items:center;justify-content:space-between}.brand{font-weight:850;letter-spacing:.12em;font-size:20px}.brand b{color:var(--cyan);text-shadow:0 0 16px #4de7ff88}
+main{padding:38px 0 70px}.eyebrow{font:11px ui-monospace,monospace;letter-spacing:.18em;color:var(--cyan)}h1{font-size:clamp(30px,5vw,46px);line-height:1.15;margin:10px 0}p{color:var(--muted)}.layout{display:grid;grid-template-columns:300px 1fr;gap:16px;margin-top:26px}.panel{background:linear-gradient(145deg,#101f35ed,#091222f5);border:1px solid #2b5272;border-radius:15px;padding:20px;box-shadow:0 18px 50px #0005;min-width:0}.panel h2{font-size:15px;letter-spacing:.1em;margin:0 0 12px;color:#dff8ff}.field{margin:14px 0}.field label{display:block;font-size:12px;color:#a9c7df;margin-bottom:6px}input,select,textarea{width:100%;border:1px solid #294968;background:#050d1c;color:#f1f8ff;border-radius:9px;padding:12px;font:inherit;outline:none}input:focus,select:focus,textarea:focus{border-color:var(--cyan);box-shadow:0 0 0 3px #48e5ff18}button,.button{border:1px solid #55cfff55;background:linear-gradient(110deg,#176c9a,#5144b7);color:white;border-radius:9px;padding:10px 14px;font:inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}button:disabled{opacity:.5;cursor:not-allowed}.secondary{background:#101f35;border-color:#35516e}.danger{background:#291622;border-color:#74405a}.actions{display:flex;gap:8px;flex-wrap:wrap}.hint{font-size:12px;line-height:1.6}.status{font-size:12px;padding:10px;border:1px solid #294968;border-radius:9px;background:#061120;color:#8defff;white-space:pre-wrap;overflow-wrap:anywhere}.status.error{color:#ffb4c2;border-color:#754255}.chat{display:flex;flex-direction:column;min-height:650px}.chat-head{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #244361;padding-bottom:14px}.chat-head strong{color:#dff8ff}.messages{flex:1;min-height:400px;max-height:62vh;overflow:auto;padding:18px 2px;display:flex;flex-direction:column;gap:14px}.empty{margin:auto;text-align:center;max-width:420px}.bubble{max-width:88%;padding:12px 15px;border:1px solid #294968;border-radius:13px;white-space:pre-wrap;overflow-wrap:anywhere}.bubble.user{align-self:flex-end;background:linear-gradient(135deg,#153a59,#25234d);border-color:#3b7a9d}.bubble.assistant{align-self:flex-start;background:#0a1a2a}.bubble .role{font:10px ui-monospace,monospace;color:var(--cyan);letter-spacing:.12em;margin-bottom:5px}.composer{border-top:1px solid #244361;padding-top:14px}.composer textarea{min-height:86px;max-height:220px;resize:vertical}.composer-row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:9px}.tokenline{font:11px ui-monospace,monospace;color:#80a9c8}.foot{font-size:11px;color:#718ba6;margin-top:20px}
+@media(max-width:780px){.layout{grid-template-columns:1fr}.chat{min-height:560px}.messages{max-height:52vh}.panel{padding:16px}.nav{height:58px}}
+</style>
+</head>
+<body>
+<header><div class="wrap nav"><a class="brand" href="index.html">SuSu <b>AI</b></a><div class="actions"><a href="index.html">官网首页</a><a href="api-platform.html">API 管理中心</a></div></div></header>
+<main class="wrap">
+<div class="eyebrow">SUSU AI / MODEL PLAYGROUND</div>
+<h1>与模型，直接对话。</h1>
+<p>通过 SuSu AI 独立 API 网关体验已开放的模型。使用你在 API 管理中心创建的专属 API Key。</p>
+<div class="layout">
+<aside class="panel">
+<h2>连接配置 / CONNECTION</h2>
+<div class="field"><label for="apiKey">SuSu AI API Key</label><input id="apiKey" type="password" autocomplete="off" spellcheck="false" placeholder="sk-susu-..."></div>
+<div class="field"><label for="model">可用模型</label><select id="model" disabled><option value="">先验证 API Key</option></select></div>
+<div class="actions"><button id="connect">连接并获取模型</button><button id="forget" class="secondary">清除密钥</button></div>
+<div id="status" class="status" role="status" aria-live="polite" style="margin-top:14px">尚未连接。API Key 只保存在当前页面内存中，不会写入浏览器存储。</div>
+<div class="field"><label for="temperature">生成温度</label><input id="temperature" type="number" min="0" max="2" step="0.1" value="0.7"></div>
+<div class="field"><label for="maxTokens">最大输出 Token</label><select id="maxTokens"><option value="512">512</option><option value="1024" selected>1024</option><option value="2048">2048</option><option value="4096">4096</option></select></div>
+<p class="hint">安全提示：不要在公共设备上输入密钥。点击“清除密钥”或关闭页面即可清除本页内存中的密钥。不要把管理员令牌填在这里。</p>
+<a class="button secondary" href="api-platform.html">前往 API 管理中心</a>
+</aside>
+<section class="panel chat" aria-label="AI 对话工作区">
+<div class="chat-head"><div><strong>在线对话</strong><div class="hint">OPENAI-COMPATIBLE CHAT COMPLETIONS</div></div><button id="clearChat" class="secondary">清空对话</button></div>
+<div id="messages" class="messages" aria-live="polite"><div class="empty"><div style="font-size:34px">✧</div><strong>SuSu AI 已准备就绪</strong><p class="hint">连接你的 API Key，选择模型，然后发送第一条消息。</p></div></div>
+<div class="composer"><label for="prompt" class="hint">输入消息</label><textarea id="prompt" placeholder="向模型提问……（Enter 发送，Shift + Enter 换行）"></textarea><div class="composer-row"><span id="usage" class="tokenline">等待首次调用</span><button id="send" disabled>发送消息 ↗</button></div></div>
+</section>
+</div>
+<p class="foot">请求将直接发送至 SuSu AI API Gateway。对话内容用于本次模型请求；页面不会主动保存聊天记录。模型可用性取决于管理员是否配置上游提供方、模型和有效额度。</p>
+</main>
+<script>
+(()=> {
+ const API_BASE="https://susu-ai-api.2745653191.workers.dev/v1";
+ const $=id=>document.getElementById(id);
+ let apiKey="",history=[],busy=false;
+ const status=(message,error=false)=>{$("status").textContent=message;$("status").classList.toggle("error",error)};
+ const headers=()=>({Authorization:"Bearer "+apiKey,"Content-Type":"application/json"});
+ function addMessage(role,content){const empty=$("messages").querySelector(".empty");if(empty)empty.remove();const el=document.createElement("article");el.className="bubble "+role;const label=document.createElement("div");label.className="role";label.textContent=role==="user"?"YOU":"SUSU AI";const body=document.createElement("div");body.textContent=content;el.append(label,body);$("messages").append(el);$("messages").scrollTop=$("messages").scrollHeight;return body;}
+ function errorText(data,fallback){return data?.error?.message||data?.message||fallback;}
+ async function connect(){const key=$("apiKey").value.trim();if(!key){status("请先输入 SuSu AI API Key。",true);return;}apiKey=key;status("正在验证密钥并读取可用模型…");$("connect").disabled=true;try{const r=await fetch(API_BASE+"/models",{headers:{Authorization:"Bearer "+apiKey}});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(errorText(d,"连接失败：HTTP "+r.status));const models=Array.isArray(d.data)?d.data:[];$("model").replaceChildren();if(!models.length){$("model").add(new Option("当前密钥没有可用模型",""));$("model").disabled=true;throw new Error("密钥验证成功，但尚未分配可用模型。请联系管理员配置模型。");}for(const m of models)$("model").add(new Option(m.id,m.id));$("model").disabled=false;$("send").disabled=false;status("连接成功 · 已发现 "+models.length+" 个可用模型。");}catch(e){apiKey="";$("model").replaceChildren(new Option("连接失败",""));$("model").disabled=true;$("send").disabled=true;status(e.message||"连接失败，请检查密钥和网关。",true);}finally{$("connect").disabled=false;}}
+ async function send(){const text=$("prompt").value.trim();if(!text||busy)return;if(!apiKey){status("请先连接 API Key。",true);return;}const model=$("model").value;if(!model){status("当前没有可用模型。",true);return;}history.push({role:"user",content:text});addMessage("user",text);$("prompt").value="";busy=true;$("send").disabled=true;$("connect").disabled=true;$("usage").textContent="模型正在生成…";const output=addMessage("assistant","");try{const r=await fetch(API_BASE+"/chat/completions",{method:"POST",headers:headers(),body:JSON.stringify({model,messages:history,temperature:Math.min(2,Math.max(0,Number($("temperature").value)||0)),max_tokens:Number($("maxTokens").value),stream:false})});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(errorText(d,"模型请求失败：HTTP "+r.status));const answer=d.choices?.[0]?.message?.content;if(typeof answer!=="string")throw new Error("模型返回格式不符合 Chat Completions 协议。");output.textContent=answer;history.push({role:"assistant",content:answer});const u=d.usage||{};$("usage").textContent=u.total_tokens!==undefined?("本次 Token：输入 "+(u.prompt_tokens||0)+" · 输出 "+(u.completion_tokens||0)+" · 合计 "+u.total_tokens):"本次调用完成";}catch(e){output.textContent="请求失败："+(e.message||"未知错误");history.pop();status(e.message||"请求失败。",true);$("usage").textContent="调用失败";}finally{busy=false;$("send").disabled=!apiKey||!$("model").value;$("connect").disabled=false;$("messages").scrollTop=$("messages").scrollHeight;}}
+ $("connect").addEventListener("click",connect);
+ $("forget").addEventListener("click",()=>{apiKey="";$("apiKey").value="";$("model").replaceChildren(new Option("先验证 API Key",""));$("model").disabled=true;$("send").disabled=true;status("密钥已从当前页面内存中清除。");});
+ $("send").addEventListener("click",send);
+ $("prompt").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send();}});
+ $("clearChat").addEventListener("click",()=>{history=[];$("messages").innerHTML='<div class="empty"><div style="font-size:34px">✧</div><strong>对话已清空</strong><p class="hint">可以开始新的问题。</p></div>';$("usage").textContent="等待首次调用";});
+})();
+</script>
+</body></html>
