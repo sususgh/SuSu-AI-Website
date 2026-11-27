@@ -27,6 +27,9 @@ SuSu AI 采用**官网 Worker + 独立 API Gateway Worker** 的 B 架构：
 ## 仓库结构
 
 - `index.html`：官网首页。
+- `login.html`：GitHub / Google OAuth 登录页。
+- `website-worker/src/index.js`：官网 Worker，负责登录保护与同源 API 代理。
+- `website-worker/deploy.ps1`：Windows 10 一键整理静态页面并部署官网 Worker。
 - `api-platform.html`：API 管理中心。
 - `api-gateway/src/index.js`：独立 API Gateway Worker。
 - `api-gateway/schema.sql`：最新 D1 完整结构。
