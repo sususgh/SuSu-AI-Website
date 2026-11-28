@@ -28,7 +28,7 @@ async function serveAsset(request) {
   return new Response(request.method === "HEAD" ? null : content, { status: 200, headers });
 }
 
-async function proxyApi(request, url) {
+async function proxyApi(request, url, env) {
   const target = new URL(API_ORIGIN);
   target.pathname = url.pathname.replace(/^\/api(?=\/|$)/, "") || "/";
   target.search = url.search;
@@ -46,6 +46,11 @@ async function proxyApi(request, url) {
     init.body = request.body;
   }
 
+  // Prefer an internal Service Binding; fall back to the public API origin for local/dev environments.
+  const upstream = env.API;
+  if (upstream && typeof upstream.fetch === "function") {
+    return upstream.fetch(new Request(target.toString(), init));
+  }
   // Returning the upstream response preserves OAuth redirects and Set-Cookie.
   return fetch(new Request(target.toString(), init));
 }
@@ -82,7 +87,7 @@ export default {
 
     // Same-origin API proxy: session cookies stay on the website host.
     if (url.pathname === "/api" || url.pathname.startsWith("/api/")) {
-      return proxyApi(request, url);
+      return proxyApi(request, url, env);
     }
 
     // The login page is the only public HTML page.
