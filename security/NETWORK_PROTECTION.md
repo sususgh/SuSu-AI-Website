@@ -17,6 +17,9 @@ For the SuSu AI origin and its own backend, keep DNS under a trusted authoritati
 
 Client-side DNS-over-HTTPS probing, if added later, can only compare resolver answers and report inconsistencies. It cannot replace the browser's active resolver or guarantee that the connection will use the compared answer. CDN geolocation and split-horizon answers can legitimately differ, so a mismatch is a warning signal, not proof of poisoning.
 
+
+For a custom domain hosted on Cloudflare DNS, enable DNSSEC in the zone and publish the exact DS record at the registrar when the registrar supports it. DNSSEC provides DNS data integrity/authentication for validating resolvers; it does not prevent denial of service, guarantee that every ISP resolver validates DNSSEC, or replace a secure client resolver. Do not enable DNSSEC until the registrar DS values can be entered correctly, because a mismatched DS can make the domain fail to resolve.
+
 ## HTTPS interception detection
 
 A browser page cannot inspect the full TLS certificate chain or reliably identify a network device that intercepted the TLS handshake. The browser rejects invalid certificates before page code runs. SuSu AI must not offer a certificate-warning bypass, downgrade to HTTP, or tell users to ignore browser certificate errors.
