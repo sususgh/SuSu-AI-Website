@@ -36,9 +36,14 @@ SuSu AI 采用**官网 Worker + 独立 API Gateway Worker** 的 B 架构：
 - `api-gateway/migrations/`：D1 版本迁移。
 - `api-gateway/deploy.sh`：Linux/macOS 部署脚本。
 - `api-gateway/deploy.ps1`：Windows PowerShell 部署脚本。
-- `api-gateway/DEPLOYMENT.md`：完整部署说明。\n- `docs/diagnostics.md`：网站错误记录器的使用、导出与隐私说明。
+- `api-gateway/DEPLOYMENT.md`：完整部署说明。
+- `docs/diagnostics.md`：网站错误记录器的使用、导出与隐私说明。
 
-## 网站错误记录器\n\n官网所有 HTML 页面右下角均提供「错误记录」面板，可记录 JavaScript 错误、未处理 Promise、资源加载失败、HTTP 错误和 fetch 网络失败。日志最多保留 300 条，可导出 JSON 或复制后交给维护人员排查。日志仅保存在当前浏览器，不会自动上传；它不能读取 Cloudflare 控制台或模型服务器内部日志。详细说明见 [docs/diagnostics.md](docs/diagnostics.md)。\n\n## API 端点
+## 网站错误记录器
+
+官网所有 HTML 页面右下角均提供「错误记录」面板，可记录 JavaScript 错误、未处理 Promise、资源加载失败、HTTP 错误和 fetch 网络失败。日志最多保留 300 条，可导出 JSON 或复制后交给维护人员排查。日志仅保存在当前浏览器，不会自动上传；它不能读取 Cloudflare 控制台或模型服务器内部日志。详细说明见 [docs/diagnostics.md](docs/diagnostics.md)。
+
+## API 端点
 
 客户端：
 - `GET /v1/models`
