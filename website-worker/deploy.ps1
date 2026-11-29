@@ -14,6 +14,7 @@ $Pages = @(
     "login.html",
     "api-platform.html",
     "local-deploy.html",
+    "ipv6-tunnel.html",
     "cdn-scanner.html",
     "keys.html",
     "playground.html",
