@@ -40,7 +40,7 @@ const DIAGNOSTICS_SCRIPT = String.raw`
         type: redact(type),
         message: safeMessage,
         page: location.pathname,
-        details: redact(details || "")
+        details: redact(typeof details === "string" ? details : JSON.stringify(details || ""))
       };
       var records = readRecords();
       records.push(entry);
