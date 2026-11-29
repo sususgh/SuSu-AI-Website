@@ -215,7 +215,10 @@ async function serveAsset(request) {
     "Cache-Control": "private, no-store",
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "strict-origin-when-cross-origin",
-    "X-Frame-Options": "DENY"
+    "X-Frame-Options": "DENY",
+    "Strict-Transport-Security": "max-age=31536000",
+    "Content-Security-Policy": "upgrade-insecure-requests; block-all-mixed-content",
+    "X-Permitted-Cross-Domain-Policies": "none"
   });
   let body = content;
   if (path.endsWith(".html")) {
@@ -279,6 +282,13 @@ async function hasValidSession(request) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+
+    // Enforce HTTPS at the edge. Keep local development URLs usable.
+    if (url.protocol === "http:" && !["localhost", "127.0.0.1", "::1"].includes(url.hostname)) {
+      const secureUrl = new URL(request.url);
+      secureUrl.protocol = "https:";
+      return Response.redirect(secureUrl.toString(), 308);
+    }
 
     if (url.pathname === "/api" || url.pathname.startsWith("/api/")) {
       return proxyApi(request, url, env);
