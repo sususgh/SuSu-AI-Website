@@ -34,3 +34,10 @@ namespace_id = "9003"
   [ratelimits.simple]
   limit = 3
   period = 60
+
+[[ratelimits]]
+name = "AUTH_IP_LIMITER"
+namespace_id = "9004"
+  [ratelimits.simple]
+  limit = 20
+  period = 60
