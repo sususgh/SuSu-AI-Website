@@ -13,10 +13,10 @@ const DIAGNOSTICS_SCRIPT = String.raw`
   function redact(value) {
     var text = String(value == null ? "" : value);
     return text
-      .replace(/(Bearer\\s+)[A-Za-z0-9._~+\\/-]+/gi, "$1[REDACTED]")
+      .replace(/(Bearer\s+)[A-Za-z0-9._~+\/-]+/gi, "$1[REDACTED]")
       .replace(/sk-susu-[A-Za-z0-9_-]{8,}/gi, "sk-susu-[REDACTED]")
-      .replace(/((?:api[_-]?key|access[_-]?token|refresh[_-]?token|secret|password|authorization)(?:\\s*[=:]\\s*|\\s+))[^\\s&,"']+/gi, "$1[REDACTED]")
-      .replace(/([?&](?:key|token|api_key|access_token|code)=)[^&#\\s]+/gi, "$1[REDACTED]")
+      .replace(/((?:api[_-]?key|access[_-]?token|refresh[_-]?token|secret|password|authorization)(?:\s*[=:]\s*|\s+))[^\s&,"']+/gi, "$1[REDACTED]")
+      .replace(/([?&](?:key|token|api_key|access_token|code)=)[^&#\s]+/gi, "$1[REDACTED]")
       .slice(0, 4000);
   }
 
@@ -105,31 +105,7 @@ const DIAGNOSTICS_SCRIPT = String.raw`
   host.style.cssText = "position:fixed;right:16px;bottom:16px;z-index:2147483000";
   (document.body || document.documentElement).appendChild(host);
   var shadow = host.attachShadow ? host.attachShadow({ mode: "open" }) : host;
-  shadow.innerHTML = `
-    <style>
-      *{box-sizing:border-box;font-family:system-ui,-apple-system,"Microsoft YaHei",sans-serif}
-      .toggle{border:1px solid #42dff5;background:#071525;color:#aaf5ff;border-radius:999px;padding:10px 14px;font-size:12px;font-weight:700;box-shadow:0 0 22px #26dfff44;cursor:pointer}
-      .panel{display:none;position:fixed;right:16px;bottom:66px;width:min(390px,calc(100vw - 24px));max-height:min(560px,calc(100vh - 100px));overflow:hidden;background:#07111f;border:1px solid #2d7895;border-radius:14px;color:#e9f8ff;box-shadow:0 18px 60px #000b}
-      .head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;background:linear-gradient(110deg,#102d43,#171b3c);border-bottom:1px solid #24536d}
-      .head strong{font-size:13px;letter-spacing:.08em}.close{background:none;border:0;color:#bceeff;font-size:22px;cursor:pointer}
-      .meta{padding:9px 14px;color:#8eabc0;font-size:11px;border-bottom:1px solid #19364b}
-      .records{padding:8px 12px;overflow:auto;max-height:300px}
-      .entry{padding:9px 8px;border-bottom:1px solid #1c3448;font-size:11px;overflow-wrap:anywhere}
-      .entry b{display:block;color:#70e9ff;margin-bottom:3px}.entry time{color:#7895aa}
-      .entry p{margin:4px 0 0;white-space:pre-wrap;color:#d0e0ec}
-      .empty{padding:20px 8px;color:#8ba4b7;font-size:12px;text-align:center}
-      .actions{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;padding:12px;border-top:1px solid #1d3a50}
-      .actions button{min-height:40px;border:1px solid #32617b;border-radius:8px;background:#10253a;color:#dff8ff;font-size:11px;cursor:pointer}
-      .privacy{padding:0 13px 12px;color:#7896aa;font-size:10px;line-height:1.5}
-    </style>
-    <button class="toggle" type="button">⚠ 错误记录 <span class="count">0</span></button>
-    <section class="panel" aria-label="SuSu AI 错误记录器">
-      <div class="head"><strong>SUSU AI / DIAGNOSTICS</strong><button class="close" type="button" aria-label="关闭">×</button></div>
-      <div class="meta">本机浏览器保存 · 最近最多 300 条 · 不会自动上传</div>
-      <div class="records"></div>
-      <div class="actions"><button data-action="export">导出 JSON</button><button data-action="copy">复制日志</button><button data-action="clear">清空日志</button></div>
-      <div class="privacy">导出前会尝试隐藏 API Key、Bearer Token、密码和常见密钥字段。请在分享前再检查一次日志内容。</div>
-    </section>`;
+  shadow.innerHTML = '<style>*{box-sizing:border-box;font-family:system-ui,-apple-system,"Microsoft YaHei",sans-serif}.toggle{border:1px solid #42dff5;background:#071525;color:#aaf5ff;border-radius:999px;padding:10px 14px;font-size:12px;font-weight:700;box-shadow:0 0 22px #26dfff44;cursor:pointer}.panel{display:none;position:fixed;right:16px;bottom:66px;width:min(390px,calc(100vw - 24px));max-height:min(560px,calc(100vh - 100px));overflow:hidden;background:#07111f;border:1px solid #2d7895;border-radius:14px;color:#e9f8ff;box-shadow:0 18px 60px #000b}.head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;background:linear-gradient(110deg,#102d43,#171b3c);border-bottom:1px solid #24536d}.head strong{font-size:13px;letter-spacing:.08em}.close{background:none;border:0;color:#bceeff;font-size:22px;cursor:pointer}.meta{padding:9px 14px;color:#8eabc0;font-size:11px;border-bottom:1px solid #19364b}.records{padding:8px 12px;overflow:auto;max-height:300px}.entry{padding:9px 8px;border-bottom:1px solid #1c3448;font-size:11px;overflow-wrap:anywhere}.entry b{display:block;color:#70e9ff;margin-bottom:3px}.entry time{color:#7895aa}.entry p{margin:4px 0 0;white-space:pre-wrap;color:#d0e0ec}.empty{padding:20px 8px;color:#8ba4b7;font-size:12px;text-align:center}.actions{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;padding:12px;border-top:1px solid #1d3a50}.actions button{min-height:40px;border:1px solid #32617b;border-radius:8px;background:#10253a;color:#dff8ff;font-size:11px;cursor:pointer}.privacy{padding:0 13px 12px;color:#7896aa;font-size:10px;line-height:1.5}</style><button class="toggle" type="button">⚠ 错误记录 <span class="count">0</span></button><section class="panel" aria-label="SuSu AI 错误记录器"><div class="head"><strong>SUSU AI / DIAGNOSTICS</strong><button class="close" type="button" aria-label="关闭">×</button></div><div class="meta">本机浏览器保存 · 最近最多 300 条 · 不会自动上传</div><div class="records"></div><div class="actions"><button data-action="export">导出 JSON</button><button data-action="copy">复制日志</button><button data-action="clear">清空日志</button></div><div class="privacy">导出前会尝试隐藏 API Key、Bearer Token、密码和常见密钥字段。请在分享前再检查一次日志内容。</div></section>';
   var toggle = shadow.querySelector(".toggle");
   var panel = shadow.querySelector(".panel");
   var recordsBox = shadow.querySelector(".records");
