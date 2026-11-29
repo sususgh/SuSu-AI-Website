@@ -185,5 +185,43 @@ if(p==="/v1/usage"&&r.method==="GET"){const q=await e.DB.prepare("SELECT name,pr
 if(p==="/v1/models"&&r.method==="GET"){let models=await listModels(e);if(user.provider_id)models=models.filter(m=>m.provider_id===user.provider_id);if(user.model_name)models=models.filter(m=>m.model_name===user.model_name);return json({object:"list",data:models.map(m=>({id:m.model_name,object:"model",owned_by:"susu-ai"}))});}
 if(p==="/v1/chat/completions"&&r.method==="POST"){if(user.monthly_token_limit>0){const used=await e.DB.prepare("SELECT COALESCE(SUM(billed_tokens),0) AS used FROM usage_events WHERE api_key_id=? AND created_at>=date('now','start of month')").bind(user.id).first();if(Number(used?.used||0)>=user.monthly_token_limit)return json({error:{message:"当前账号本月 Token 额度已用完，请联系管理员调整额度"},type:"quota_exceeded"},429);}const length=Number(r.headers.get("content-length")||0);if(length>1048576)return json({error:{message:"Request body exceeds 1 MiB"}},413);let raw;try{raw=await r.text()}catch{return json({error:{message:"Unable to read request body"}},400)}if(new TextEncoder().encode(raw).length>1048576)return json({error:{message:"Request body exceeds 1 MiB"}},413);let body;try{body=JSON.parse(raw)}catch{return json({error:{message:"Invalid JSON"}},400)}if(body.max_tokens!==undefined&&(!Number.isFinite(body.max_tokens)||body.max_tokens<1||body.max_tokens>4096))return json({error:{message:"max_tokens must be between 1 and 4096"}},400);const model=String(body.model||"");const m=await e.DB.prepare("SELECT m.model_name,m.upstream_model,p.id AS provider_id,p.name,p.base_url,p.protocol,p.encrypted_api_key FROM models m JOIN providers p ON p.id=m.provider_id WHERE m.model_name=? AND m.enabled=1 AND (? IS NULL OR m.provider_id=?) AND (? IS NULL OR m.model_name=?)").bind(model,user.provider_id,user.provider_id,user.model_name,user.model_name).first();if(!m)return json({error:{message:"Unknown or disabled model: "+model,type:"invalid_request_error"}},404);if(m.protocol!=="openai-compatible")return json({error:{message:"Provider protocol adapter not implemented"}},501);let cfg;try{cfg=await providerConfig(m,e)}catch(err){return json({error:{message:err.message}},503)}const endpoint=new URL("/v1/chat/completions",cfg.base_url);body.model=m.upstream_model;const requestBytes=new TextEncoder().encode(raw).length,startedAt=Date.now();if(body.stream===true)body.stream_options={...(body.stream_options||{}),include_usage:true};let upstream;try{upstream=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json",...(cfg.api_key?{"Authorization":"Bearer "+cfg.api_key}:{})},body:JSON.stringify(body),signal:AbortSignal.timeout(90000)});}catch(err){return json({error:{message:err.name==="TimeoutError"?"上游模型响应超时":("无法连接上游模型："+err.message),type:"upstream_connection_error"}},502);}const h=new Headers(cors);h.set("Content-Type",upstream.headers.get("Content-Type")||"application/json");if(body.stream===true){if(!upstream.body){await saveTraffic(e,{keyId:user.id,model,requestBytes,duration:Date.now()-startedAt,status:upstream.status,stream:true});return new Response(null,{status:upstream.status,headers:h});}const [clientBody,monitorBody]=upstream.body.tee();const monitor=(async()=>{let bytes=0,lineBuffer="",input=0,output=0,total=0;const reader=monitorBody.getReader(),decoder=new TextDecoder();try{while(true){const {value,done}=await reader.read();if(done)break;bytes+=value.byteLength;lineBuffer+=decoder.decode(value,{stream:true});const lines=lineBuffer.split(/\r?\n/);lineBuffer=lines.pop()||"";for(const line of lines){if(!line.startsWith("data:"))continue;const data=line.slice(5).trim();if(!data||data==="[DONE]")continue;try{const chunk=JSON.parse(data),usage=chunk.usage;if(usage){input=Number(usage.prompt_tokens??usage.input_tokens??input);output=Number(usage.completion_tokens??usage.output_tokens??output);total=Number(usage.total_tokens??(input+output));}}catch{}}}lineBuffer+=decoder.decode();}finally{try{const billed=Math.ceil(total*Number(user.token_multiplier||1));await saveTraffic(e,{keyId:user.id,model,input,output,total,billed,requestBytes,responseBytes:bytes,duration:Date.now()-startedAt,status:upstream.status,stream:true});if(upstream.ok&&total>0)await e.DB.prepare("INSERT INTO usage_events(id,api_key_id,model_name,prompt_tokens,completion_tokens,total_tokens,billed_tokens) VALUES(?,?,?,?,?,?,?)").bind(crypto.randomUUID(),user.id,model,input,output,total,billed).run();}catch{}}})();if(ctx&&ctx.waitUntil)ctx.waitUntil(monitor);else monitor.catch(()=>{});return new Response(clientBody,{status:upstream.status,headers:h});}const responseText=await upstream.text();const responseBytes=new TextEncoder().encode(responseText).length;let usage={};try{usage=JSON.parse(responseText).usage||{};}catch{}const input=Number(usage.prompt_tokens??usage.input_tokens??0),output=Number(usage.completion_tokens??usage.output_tokens??0),total=Number(usage.total_tokens??(input+output));try{const billed=Math.ceil(total*Number(user.token_multiplier||1));await saveTraffic(e,{keyId:user.id,model,input,output,total,billed,requestBytes,responseBytes,duration:Date.now()-startedAt,status:upstream.status,stream:false});if(upstream.ok&&total>=0)await e.DB.prepare("INSERT INTO usage_events(id,api_key_id,model_name,prompt_tokens,completion_tokens,total_tokens,billed_tokens) VALUES(?,?,?,?,?,?,?)").bind(crypto.randomUUID(),user.id,model,input,output,total,billed).run();}catch{}return new Response(responseText,{status:upstream.status,headers:h});}
 return json({error:{message:"Unsupported endpoint or method"}},404);}
-async function handle(r,e,ctx){try{return await route(r,e,ctx);}catch(err){return json({error:{message:"API gateway internal error",detail:err&&err.message?err.message:"Unknown error"},type:"server_error"} ,500);}}
+async function handle(r,e,ctx){
+  try {
+    const url = new URL(r.url);
+    const ip = r.headers.get("cf-connecting-ip") || "unknown";
+
+    // Apply an edge rate limit to authentication and account-entry endpoints.
+    // Cloudflare Rate Limiting bindings are enforced at the edge; this is
+    // defense-in-depth and does not replace zone-level WAF/DDoS protection.
+    if (url.pathname.startsWith("/auth/") && r.method !== "OPTIONS" && e.AUTH_IP_LIMITER) {
+      const verdict = await e.AUTH_IP_LIMITER.limit({ key: "auth-ip:" + ip });
+      if (!verdict.success) {
+        return json({ error: { message: "登录或验证请求过于频繁，请稍后重试" }, type: "rate_limit_error" }, 429);
+      }
+    }
+
+    // Reject oversized bodies early. The chat-completions route retains its
+    // stricter 1 MiB validation inside route().
+    const declaredLength = Number(r.headers.get("content-length") || 0);
+    if (declaredLength > 2 * 1024 * 1024) {
+      return json({ error: { message: "Request body exceeds 2 MiB" }, type: "request_too_large" }, 413);
+    }
+
+    let response;
+    try {
+      response = await route(r,e,ctx);
+    } catch(err) {
+      response = json({error:{message:"API gateway internal error"},type:"server_error"},500);
+    }
+    const headers = new Headers(response.headers);
+    headers.set("X-Content-Type-Options", "nosniff");
+    headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+    headers.set("X-Frame-Options", "DENY");
+    headers.set("Strict-Transport-Security", "max-age=31536000");
+    headers.set("Cache-Control", headers.get("Cache-Control") || "no-store");
+    return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+  } catch(err) {
+    return json({error:{message:"API gateway security middleware failure"},type:"server_error"},500);
+  }
+}
 export default{fetch(r,e,ctx){return handle(r,e,ctx);}};
