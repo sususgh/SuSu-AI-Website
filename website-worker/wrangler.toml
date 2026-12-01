@@ -2,3 +2,9 @@ name = "susu-ai-website"
 main = "src/index.js"
 compatibility_date = "2026-11-27"
 workers_dev = true
+
+# Keep the website-to-API service binding in source control so future deploys preserve it.
+[[services]]
+binding = "API"
+service = "susu-ai-api"
+environment = "production"
