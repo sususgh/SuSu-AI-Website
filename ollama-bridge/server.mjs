@@ -4,7 +4,7 @@ import { URL } from "node:url";
 const OLLAMA_ORIGIN = new URL(process.env.OLLAMA_ORIGIN || "http://127.0.0.1:11434");
 const PORT = Number(process.env.PORT || 11435);
 const TOKEN = String(process.env.OLLAMA_BRIDGE_TOKEN || "");
-const ALLOWED_ORIGINS = new Set(String(process.env.ALLOWED_ORIGINS || "https://susu-ai-website.2745653191.workers.dev").split(",").map(x => x.trim()).filter(Boolean));
+const ALLOWED_ORIGINS = new Set(String(process.env.ALLOWED_ORIGINS || "https://susu-ai-website.2745653191.workers.dev,https://susu-ai-website.workers.jfaka.cn").split(",").map(x => x.trim()).filter(Boolean));
 const MAX_BODY = 1024 * 1024;
 
 if (!["127.0.0.1", "localhost", "::1"].includes(OLLAMA_ORIGIN.hostname) || OLLAMA_ORIGIN.protocol !== "http:") {
