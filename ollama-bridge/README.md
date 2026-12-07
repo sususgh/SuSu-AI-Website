@@ -23,8 +23,8 @@ Open PowerShell in this folder:
 
 ```powershell
 # Create a strong bridge token and keep it private.
-$env:OLLAMA_BRIDGE_TOKEN = node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
-$env:ALLOWED_ORIGINS = "https://susu-ai-website.2745653191.workers.dev"
+$env:OLLAMA_BRIDGE_TOKEN = (node -e "console.log(require('crypto').randomBytes(32).toString('hex'))")
+$env:ALLOWED_ORIGINS = "https://susu-ai-website.2745653191.workers.dev,https://susu-ai-website.workers.jfaka.cn"
 node .\server.mjs
 ```
 
